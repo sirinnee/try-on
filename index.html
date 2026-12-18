@@ -53,9 +53,8 @@ const FRAMES = [
   // src: transparent PNG, front view, 1000 x 400 px, lens centres at 27.5% and 72.5% across, 50% down
   // width: glasses width compared with the distance between the outer eye corners (bigger = wider)
   // up: move the glasses up (+) or down (-), as a share of that same distance
-  { name: "Classic Black",  price: "139 DT", src: "frames/classic-black.png",  width: 1.55, up: 0 },
-  { name: "Round Tortoise", price: "149 DT", src: "frames/round-tortoise.png", width: 1.55, up: 0 },
-  { name: "Aviator Gold",   price: "189 DT", src: "frames/aviator-gold.png",   width: 1.60, up: 0.02 },
+  { name: "Havana carré",   price: "", src: "frames/havana-carre.png", width: 1.55, up: 0 },
+  { name: "Elianna rose",   price: "", src: "frames/elianna-rose.png", width: 1.55, up: 0 },
 ];
 // ====================================================
 
@@ -76,7 +75,7 @@ const picker = document.getElementById("frames");
 FRAMES.forEach((f, i) => {
   const b = document.createElement("button");
   b.className = "frame" + (i === 0 ? " on" : "");
-  b.innerHTML = `<img src="${f.src}" alt=""><div>${f.name}</div><div>${f.price}</div>`;
+  b.innerHTML = `<img src="${f.src}" alt=""><div>${f.name}</div>${f.price ? `<div>${f.price}</div>` : ""}`;
   b.onclick = () => {
     current = i;
     picker.querySelectorAll(".frame").forEach((el, j) => el.classList.toggle("on", j === i));
@@ -87,7 +86,7 @@ FRAMES.forEach((f, i) => {
 // WhatsApp order button
 document.getElementById("order").onclick = () => {
   const f = FRAMES[current];
-  const text = `Bonjour ${SHOP.name}, je voudrais commander : ${f.name} (${f.price}).`;
+  const text = `Bonjour ${SHOP.name}, je voudrais commander : ${f.name}${f.price ? ` (${f.price})` : ""}.`;
   window.open(`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
 };
 
