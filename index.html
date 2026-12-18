@@ -92,6 +92,29 @@ const msg = document.getElementById("msg");
 document.getElementById("top").textContent = SHOP.name;
 document.title = SHOP.name + " · Essayage";
 
+// ---------- Frames picker ----------
+let current = 0;
+const glasses = [];
+const picker = document.getElementById("frames");
+FRAMES.forEach((f, i) => {
+  const b = document.createElement("button");
+  b.className = "frame" + (i === 0 ? " on" : "");
+  b.innerHTML = `<img src="${f.thumb}" alt=""><div>${f.name}</div>${f.price ? `<div>${f.price}</div>` : ""}`;
+  b.onclick = () => {
+    current = i;
+    glasses.forEach((g, j) => { if (g) g.visible = j === i; });
+    picker.querySelectorAll(".frame").forEach((el, j) => el.classList.toggle("on", j === i));
+  };
+  picker.appendChild(b);
+});
+
+// WhatsApp order button
+document.getElementById("order").onclick = () => {
+  const f = FRAMES[current];
+  const text = `Bonjour ${SHOP.name}, je voudrais commander : ${f.name}${f.price ? ` (${f.price})` : ""}.`;
+  window.open(`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
+};
+
 // ---------- 3D scene ----------
 // Inside "head" the unit is 1 cm, like a real face: x = the person's left, y = up, z = forward.
 // The origin is between the outer corners of the eyes.
@@ -100,9 +123,10 @@ renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene();
-try {   // reflections on the metal and the lenses
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-} catch (e) { console.warn("no reflections", e); }
+function addReflections() {   // reflections on the metal and the lenses
+  try { scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; }
+  catch (e) { console.warn("no reflections", e); }
+}
 const camera = new THREE.OrthographicCamera(0, 1, 0, -1, -100000, 100000);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x554433, 1.2);
 scene.add(hemi);
@@ -215,34 +239,12 @@ async function buildGlasses(f) {
   return group;
 }
 
-// ---------- Frames picker ----------
-let current = 0;
-const glasses = [];
+// ---------- Load the 3D glasses ----------
 const modelsReady = Promise.all(FRAMES.map(async (f, i) => {
   glasses[i] = await buildGlasses(f);
   glasses[i].visible = i === current;
   head.add(glasses[i]);
 }));
-const picker = document.getElementById("frames");
-FRAMES.forEach((f, i) => {
-  const b = document.createElement("button");
-  b.className = "frame" + (i === 0 ? " on" : "");
-  b.innerHTML = `<img src="${f.thumb}" alt=""><div>${f.name}</div>${f.price ? `<div>${f.price}</div>` : ""}`;
-  b.onclick = () => {
-    current = i;
-    glasses.forEach((g, j) => { if (g) g.visible = j === i; });
-    picker.querySelectorAll(".frame").forEach((el, j) => el.classList.toggle("on", j === i));
-  };
-  picker.appendChild(b);
-});
-
-// WhatsApp order button
-document.getElementById("order").onclick = () => {
-  const f = FRAMES[current];
-  const text = `Bonjour ${SHOP.name}, je voudrais commander : ${f.name}${f.price ? ` (${f.price})` : ""}.`;
-  window.open(`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
-};
-
 // Photo button: saves or shares what is on screen (camera + glasses)
 document.getElementById("photo").onclick = () => {
   const out = document.createElement("canvas");
@@ -286,6 +288,7 @@ async function start() {
     camera.right = canvas.width; camera.bottom = -canvas.height;
     camera.updateProjectionMatrix();
     await modelsReady;
+    addReflections();
     msg.style.display = "none";
     requestAnimationFrame(loop);
   } catch (e) {
