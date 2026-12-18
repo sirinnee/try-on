@@ -8,7 +8,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: #111; color: #fff; font-family: system-ui, sans-serif; }
   #stage { position: fixed; inset: 0; overflow: hidden; }
-  #view { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #view, #gl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   #video { display: none; }
   #top { position: absolute; top: 0; left: 0; right: 0; padding: 14px 16px; padding-top: max(14px, env(safe-area-inset-top));
          background: linear-gradient(#000a, #0000); font-weight: 600; font-size: 17px; }
@@ -27,11 +27,15 @@
   #order { flex: 1; background: #25d366; color: #fff; }
   #photo { background: #fff; color: #111; }
 </style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
 </head>
 <body>
 <div id="stage">
   <video id="video" playsinline muted></video>
   <canvas id="view"></canvas>
+  <canvas id="gl"></canvas>
   <div id="top"></div>
   <div id="msg">Chargement…</div>
   <div id="bottom">
@@ -53,24 +57,141 @@ const FRAMES = [
   // src: transparent PNG, front view, 1000 x 400 px, lens centres at 27.5% and 72.5% across, 50% down
   // width: glasses width compared with the distance between the outer eye corners (bigger = wider)
   // up: move the glasses up (+) or down (-), as a share of that same distance
-  { name: "Havana carré",   price: "", src: "frames/havana-carre.png", width: 1.55, up: 0 },
-  { name: "Elianna rose",   price: "", src: "frames/elianna-rose.png", width: 1.55, up: 0 },
+  // armOpacity: 1 for solid frames, lower (for example 0.7) for see-through plastic frames
+  { name: "Havana carré", price: "", src: "frames/havana-carre.png", width: 1.7, up: 0, armOpacity: 1 },
+  { name: "Elianna rose", price: "", src: "frames/elianna-rose.png", width: 1.7, up: 0, armOpacity: 0.7 },
 ];
 // ====================================================
 
+import * as THREE from "three";
 import { FaceLandmarker, FilesetResolver }
   from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs";
 
 const video = document.getElementById("video");
 const canvas = document.getElementById("view");
+const glCanvas = document.getElementById("gl");
 const ctx = canvas.getContext("2d");
 const msg = document.getElementById("msg");
 document.getElementById("top").textContent = SHOP.name;
 document.title = SHOP.name + " · Essayage";
 
-// Load frame images and build the picker
+// ---------- 3D scene ----------
+// Units inside the glasses: 1 = distance between the outer corners of the eyes.
+// x = right, y = up, z = toward the camera. The origin is between the eye corners.
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(0, 1, 0, -1, -100000, 100000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(0.3, 1, 1);
+scene.add(sun);
+
+const head = new THREE.Group();      // follows the face
+head.matrixAutoUpdate = false;
+head.visible = false;
+scene.add(head);
+
+// Invisible head shape: hides the arms of the glasses when they go behind the head
+const occluder = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 40, 28),
+  new THREE.MeshBasicMaterial({ colorWrite: false }));
+occluder.scale.set(0.92, 1.25, 1.0);
+occluder.position.set(0, -0.15, -0.9);
+occluder.renderOrder = 0;
+head.add(occluder);
+
+const BEND = 0.2;          // how much the front of the frame curves back at the sides
+const FRONT_Z = 0.27;      // how far the frame sits in front of the eye corners
+
+// Reads the frame picture: where the hinges are and what colour the frame is
+function readFrame(img) {
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  const W = c.width, H = c.height;
+  let xmin = W, xmax = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (d[(y * W + x) * 4 + 3] > 150) { if (x < xmin) xmin = x; if (x > xmax) xmax = x; }
+  }
+  let ys = 0, n = 0, r = 0, gr = 0, b = 0;
+  for (let y = 0; y < H; y++) for (const x0 of [xmin, xmax]) {
+    for (let x = Math.max(0, x0 - 12); x <= Math.min(W - 1, x0 + 12); x++) {
+      const i = (y * W + x) * 4;
+      if (d[i + 3] > 150) { ys += y; n++; r += d[i]; gr += d[i + 1]; b += d[i + 2]; }
+    }
+  }
+  return {
+    left: xmin / W, right: xmax / W,
+    hingeY: n ? ys / n / H : 0.4,
+    color: n ? new THREE.Color().setRGB(r / n / 255, gr / n / 255, b / n / 255, THREE.SRGBColorSpace) : new THREE.Color(0x222222),
+  };
+}
+
+// Builds one pair of 3D glasses from the front picture
+function buildGlasses(f, img) {
+  const group = new THREE.Group();
+  const info = readFrame(img);
+  const W = f.width, H = f.width * img.naturalHeight / img.naturalWidth;
+
+  // Front: the picture on a curved surface
+  const geo = new THREE.PlaneGeometry(W, H, 40, 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    pos.setZ(i, -BEND * x * x);
+  }
+  geo.computeVertexNormals();
+  const tex = new THREE.Texture(img);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  const front = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, depthWrite: false }));
+  front.position.set(0, f.up, FRONT_Z);
+  front.renderOrder = 3;
+  group.add(front);
+
+  // Arms: from the hinges back toward the ears
+  const armMat = new THREE.MeshStandardMaterial({
+    color: info.color, roughness: 0.35, metalness: 0.05,
+    transparent: f.armOpacity < 1, opacity: f.armOpacity });
+  const hingeY = (0.5 - info.hingeY) * H + f.up;
+  for (const side of [-1, 1]) {
+    const hx = (side < 0 ? info.left - 0.5 : info.right - 0.5) * W - side * 0.015;
+    const hz = FRONT_Z - BEND * hx * hx - 0.02;
+    const len = 1.15;
+    const arm = new THREE.Group();
+    arm.position.set(hx, hingeY, hz);
+    arm.rotation.y = side * 0.06;            // opens slightly outward
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.065, len), armMat);
+    bar.position.z = -len / 2;
+    arm.add(bar);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.3), armMat);
+    tip.position.set(0, -0.09, -len - 0.12);
+    tip.rotation.x = -0.6;                   // bends down behind the ear
+    arm.add(tip);
+    arm.traverse(o => { o.renderOrder = 2; });
+    group.add(arm);
+  }
+  return group;
+}
+
+// ---------- Frames picker ----------
 let current = 0;
-const images = FRAMES.map(f => { const im = new Image(); im.src = f.src; return im; });
+const glasses = [];
+FRAMES.forEach((f, i) => {
+  const im = new Image();
+  im.onload = () => {
+    glasses[i] = buildGlasses(f, im);
+    glasses[i].visible = i === current;
+    head.add(glasses[i]);
+  };
+  im.src = f.src;
+});
 const picker = document.getElementById("frames");
 FRAMES.forEach((f, i) => {
   const b = document.createElement("button");
@@ -78,6 +199,7 @@ FRAMES.forEach((f, i) => {
   b.innerHTML = `<img src="${f.src}" alt=""><div>${f.name}</div>${f.price ? `<div>${f.price}</div>` : ""}`;
   b.onclick = () => {
     current = i;
+    glasses.forEach((g, j) => { if (g) g.visible = j === i; });
     picker.querySelectorAll(".frame").forEach((el, j) => el.classList.toggle("on", j === i));
   };
   picker.appendChild(b);
@@ -90,9 +212,14 @@ document.getElementById("order").onclick = () => {
   window.open(`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
 };
 
-// Photo button: saves or shares what is on screen
+// Photo button: saves or shares what is on screen (camera + glasses)
 document.getElementById("photo").onclick = () => {
-  canvas.toBlob(async blob => {
+  const out = document.createElement("canvas");
+  out.width = canvas.width; out.height = canvas.height;
+  const o = out.getContext("2d");
+  o.drawImage(canvas, 0, 0);
+  o.drawImage(glCanvas, 0, 0, out.width, out.height);
+  out.toBlob(async blob => {
     const file = new File([blob], "essayage.jpg", { type: "image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: FRAMES[current].name }); return; } catch (e) { /* cancelled */ }
@@ -102,7 +229,7 @@ document.getElementById("photo").onclick = () => {
   }, "image/jpeg", 0.92);
 };
 
-// Start camera and face tracking
+// ---------- Camera and face tracking ----------
 let landmarker;
 async function start() {
   try {
@@ -123,6 +250,9 @@ async function start() {
     await video.play();
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
+    renderer.setSize(canvas.width, canvas.height, false);
+    camera.right = canvas.width; camera.bottom = -canvas.height;
+    camera.updateProjectionMatrix();
     msg.style.display = "none";
     requestAnimationFrame(loop);
   } catch (e) {
@@ -131,10 +261,43 @@ async function start() {
   }
 }
 
-// Smoothed position so the glasses do not shake
+// Face position and turn, smoothed so the glasses do not shake
 let pose = null;
-const SMOOTH = 0.5; // 0 = no smoothing, closer to 1 = smoother but slower
+const SMOOTH = 0.45; // 0 = no smoothing, closer to 1 = smoother but slower
 let lastTime = -1;
+const V = THREE.Vector3;
+
+function facePose(face, w, h) {
+  // Mirrored like the picture. z grows toward the camera.
+  const P = i => new V((1 - face[i].x) * w, -face[i].y * h, -face[i].z * w);
+  const a = P(33), b = P(263);            // outer eye corners
+  const xAxis = new V().subVectors(a, b);  // points to the right of the screen
+  const dist = xAxis.length();
+  xAxis.normalize();
+  const up = new V().subVectors(P(10), P(152));  // chin to forehead
+  return { origin: new V().addVectors(a, b).multiplyScalar(0.5), xAxis, up, dist };
+}
+
+function blend(p, n) {
+  const k = 1 - SMOOTH;
+  return {
+    origin: p.origin.lerp(n.origin, k),
+    xAxis: p.xAxis.lerp(n.xAxis, k).normalize(),
+    up: p.up.lerp(n.up, k),
+    dist: p.dist + (n.dist - p.dist) * k,
+  };
+}
+
+function placeHead(p) {
+  const x = p.xAxis.clone().normalize();
+  const y = p.up.clone().sub(x.clone().multiplyScalar(p.up.dot(x))).normalize();
+  const z = new V().crossVectors(x, y);
+  const m = new THREE.Matrix4().makeBasis(x, y, z);
+  m.scale(new V(p.dist, p.dist, p.dist));
+  m.setPosition(p.origin);
+  head.matrix.copy(m);
+  head.matrixWorldNeedsUpdate = true;
+}
 
 function loop() {
   const w = canvas.width, h = canvas.height;
@@ -149,38 +312,16 @@ function loop() {
     const res = landmarker.detectForVideo(video, performance.now());
     const face = res.faceLandmarks && res.faceLandmarks[0];
     if (face) {
-      // 33 and 263 are the outer corners of the two eyes. x is mirrored to match the picture.
-      const a = { x: (1 - face[33].x) * w,  y: face[33].y * h };
-      const b = { x: (1 - face[263].x) * w, y: face[263].y * h };
-      const next = {
-        x: (a.x + b.x) / 2,
-        y: (a.y + b.y) / 2,
-        dist: Math.hypot(b.x - a.x, b.y - a.y),
-        angle: Math.atan2(b.y - a.y, b.x - a.x),
-      };
-      if (next.angle > Math.PI / 2) next.angle -= Math.PI;
-      if (next.angle < -Math.PI / 2) next.angle += Math.PI;
-      pose = pose ? {
-        x: pose.x * SMOOTH + next.x * (1 - SMOOTH),
-        y: pose.y * SMOOTH + next.y * (1 - SMOOTH),
-        dist: pose.dist * SMOOTH + next.dist * (1 - SMOOTH),
-        angle: pose.angle * SMOOTH + next.angle * (1 - SMOOTH),
-      } : next;
+      const next = facePose(face, w, h);
+      pose = pose ? blend(pose, next) : next;
     } else {
       pose = null;
     }
   }
 
-  const f = FRAMES[current], img = images[current];
-  if (pose && img.complete && img.naturalWidth) {
-    const gw = pose.dist * f.width;
-    const gh = gw * img.naturalHeight / img.naturalWidth;
-    ctx.save();
-    ctx.translate(pose.x, pose.y);
-    ctx.rotate(pose.angle);
-    ctx.drawImage(img, -gw / 2, -gh / 2 - f.up * pose.dist, gw, gh);
-    ctx.restore();
-  }
+  head.visible = !!pose;
+  if (pose) placeHead(pose);
+  renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
 
