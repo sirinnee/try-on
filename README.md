@@ -1,6 +1,14 @@
 # Live glasses try-on: starter
 
-One page that opens the phone's front camera, finds the face with MediaPipe Face Landmarker, and draws a glasses picture on it in real time. It has no server, no database and no cost.
+One page that opens the phone's front camera, finds the face and its turn with MediaPipe Face Landmarker, and puts real 3D glasses on it in real time, like a mirror: real size, arms going back to the ears, tinted see-through lenses, light matched to the room. It has no server, no database and no cost.
+
+## 3D model credit
+
+`models/aviator.glb` is "Sunglasses Khronos" by Eric Chadwick, Darmstadt Graphics Group GmbH (2024), from the Khronos glTF Sample Assets, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the colours and lenses are set in `index.html`, and the logo texture on the arm ends is not used. The credit is shown on the page.
+
+## Adding frames
+
+Each frame in `FRAMES` points to a 3D model (`.glb`, real size in metres, front facing +z, arms going back along -z) and sets the frame and lens colours. For a shop's own frames you need a 3D model of each one: from the brand, made from photos by a 3D service, or modelled.
 
 ## Files
 

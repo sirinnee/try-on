@@ -26,9 +26,14 @@
   button { font: inherit; border: 0; border-radius: 12px; padding: 13px 16px; font-weight: 600; font-size: 15px; }
   #order { flex: 1; background: #25d366; color: #fff; }
   #photo { background: #fff; color: #111; }
+  #credit { position: absolute; right: 8px; top: max(16px, env(safe-area-inset-top)); font-size: 9px; color: #fff9; text-align: right; max-width: 55%; }
+  #credit a { color: inherit; }
 </style>
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
 </script>
 </head>
 <body>
@@ -38,6 +43,7 @@
   <canvas id="gl"></canvas>
   <div id="top"></div>
   <div id="msg">Chargement…</div>
+  <div id="credit">Modèle 3D : <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SunglassesKhronos">Sunglasses</a>, Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, couleurs modifiées</div>
   <div id="bottom">
     <div id="frames"></div>
     <div id="actions">
@@ -54,16 +60,22 @@ const SHOP = {
   whatsapp: "21600000000",           // shop WhatsApp number: country code + number, no + and no spaces
 };
 const FRAMES = [
-  // src: transparent PNG, front view, 1000 x 400 px, lens centres at 27.5% and 72.5% across, 50% down
-  // width: glasses width compared with the distance between the outer eye corners (bigger = wider)
-  // up: move the glasses up (+) or down (-), as a share of that same distance
-  // armOpacity: 1 for solid frames, lower (for example 0.7) for see-through plastic frames
-  { name: "Havana carré", price: "", src: "frames/havana-carre.png", width: 1.7, up: 0, armOpacity: 1 },
-  { name: "Elianna rose", price: "", src: "frames/elianna-rose.png", width: 1.7, up: 0, armOpacity: 0.7 },
+  // model: 3D model of the glasses (.glb), real size in metres, front facing +z, arms going back along -z
+  // frame: colour and finish of the metal or plastic; lens: colour and how dark the lenses are (0 to 1)
+  { name: "Aviateur argent", price: "", thumb: "frames/aviateur-argent.png", model: "models/aviator.glb",
+    frame: { color: "#d9dadd", metal: 1, rough: 0.22 }, lens: { color: "#0a2f45", dark: 0.82, mirror: true } },
+  { name: "Aviateur doré", price: "", thumb: "frames/aviateur-dore.png", model: "models/aviator.glb",
+    frame: { color: "#d7b46a", metal: 1, rough: 0.25 }, lens: { color: "#1f3320", dark: 0.8 } },
+  { name: "Aviateur noir", price: "", thumb: "frames/aviateur-noir.png", model: "models/aviator.glb",
+    frame: { color: "#1c1c1e", metal: 0.6, rough: 0.45 }, lens: { color: "#141416", dark: 0.84 } },
+  { name: "Aviateur rose", price: "", thumb: "frames/aviateur-rose.png", model: "models/aviator.glb",
+    frame: { color: "#e7c3b6", metal: 1, rough: 0.25 }, lens: { color: "#6e3d52", dark: 0.6 } },
 ];
 // ====================================================
 
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { FaceLandmarker, FilesetResolver }
   from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs";
 
@@ -76,16 +88,19 @@ document.getElementById("top").textContent = SHOP.name;
 document.title = SHOP.name + " · Essayage";
 
 // ---------- 3D scene ----------
-// Units inside the glasses: 1 = distance between the outer corners of the eyes.
-// x = right, y = up, z = toward the camera. The origin is between the eye corners.
+// Inside "head" the unit is 1 cm, like a real face: x = the person's left, y = up, z = forward.
+// The origin is between the outer corners of the eyes.
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.OrthographicCamera(0, 1, 0, -1, -100000, 100000);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-sun.position.set(0.3, 1, 1);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x554433, 1.2);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+sun.position.set(0.2, 1, 1);
 scene.add(sun);
 
 const head = new THREE.Group();      // follows the face
@@ -93,110 +108,119 @@ head.matrixAutoUpdate = false;
 head.visible = false;
 scene.add(head);
 
-// Invisible head shape: hides the arms of the glasses when they go behind the head
-const occluder = new THREE.Mesh(
-  new THREE.SphereGeometry(1, 40, 28),
-  new THREE.MeshBasicMaterial({ colorWrite: false }));
-occluder.scale.set(0.92, 1.25, 1.0);
-occluder.position.set(0, -0.15, -0.9);
-occluder.renderOrder = 0;
-head.add(occluder);
-
-const BEND = 0.2;          // how much the front of the frame curves back at the sides
-const FRONT_Z = 0.27;      // how far the frame sits in front of the eye corners
-
-// Reads the frame picture: where the hinges are and what colour the frame is
-function readFrame(img) {
-  const c = document.createElement("canvas");
-  c.width = img.naturalWidth; c.height = img.naturalHeight;
-  const g = c.getContext("2d");
-  g.drawImage(img, 0, 0);
-  const d = g.getImageData(0, 0, c.width, c.height).data;
-  const W = c.width, H = c.height;
-  let xmin = W, xmax = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (d[(y * W + x) * 4 + 3] > 150) { if (x < xmin) xmin = x; if (x > xmax) xmax = x; }
-  }
-  let ys = 0, n = 0, r = 0, gr = 0, b = 0;
-  for (let y = 0; y < H; y++) for (const x0 of [xmin, xmax]) {
-    for (let x = Math.max(0, x0 - 12); x <= Math.min(W - 1, x0 + 12); x++) {
-      const i = (y * W + x) * 4;
-      if (d[i + 3] > 150) { ys += y; n++; r += d[i]; gr += d[i + 1]; b += d[i + 2]; }
-    }
-  }
-  return {
-    left: xmin / W, right: xmax / W,
-    hingeY: n ? ys / n / H : 0.4,
-    color: n ? new THREE.Color().setRGB(r / n / 255, gr / n / 255, b / n / 255, THREE.SRGBColorSpace) : new THREE.Color(0x222222),
-  };
+// Invisible head: hides the parts of the glasses that go behind the head and the ears
+const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false });
+const skull = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), occluderMat);
+skull.scale.set(7.15, 10, 9.6);
+skull.position.set(0, 1.2, -8.3);
+skull.renderOrder = 0;
+head.add(skull);
+for (const side of [-1, 1]) {        // ears cover the back of the arms
+  const ear = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), occluderMat);
+  ear.scale.set(1.6, 3.2, 2.4);
+  ear.position.set(side * 7.6, -1.2, -9.6);
+  ear.renderOrder = 0;
+  head.add(ear);
 }
 
-// Builds one pair of 3D glasses from the front picture
-function buildGlasses(f, img) {
+// Soft shadow that the frame drops on the skin
+function shadowTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 256;
+  const g = c.getContext("2d");
+  g.filter = "blur(14px)";
+  g.strokeStyle = "rgba(0,0,0,0.9)"; g.lineWidth = 16;
+  for (const cx of [140, 372]) {
+    g.beginPath(); g.ellipse(cx, 120, 105, 82, 0, 0, Math.PI * 2); g.stroke();
+  }
+  g.fillStyle = "rgba(0,0,0,0.9)"; g.fillRect(40, 30, 432, 14);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+}
+const shadowTex = shadowTexture();
+
+const loader = new GLTFLoader();
+const modelCache = {};
+function loadModel(url) {
+  return modelCache[url] || (modelCache[url] = loader.loadAsync(url));
+}
+
+// Builds one pair of glasses: a copy of the 3D model with the frame and lens colours
+async function buildGlasses(f) {
+  const gltf = await loadModel(f.model);
+  const model = gltf.scene.clone(true);
+  const frameMat = new THREE.MeshPhysicalMaterial({
+    color: f.frame.color, metalness: f.frame.metal, roughness: f.frame.rough, clearcoat: f.frame.metal < 1 ? 0.6 : 0,
+    envMapIntensity: 1.2 });
+  const lensMat = new THREE.MeshPhysicalMaterial({
+    color: f.lens.color, metalness: 0, roughness: 0.03, transparent: true, opacity: 1, vertexColors: true,
+    envMapIntensity: f.lens.mirror ? 0.55 : 0.3, toneMapped: false, iridescence: f.lens.mirror ? 1 : 0, iridescenceIOR: 1.8,
+    side: THREE.DoubleSide, depthWrite: false });
+  const padMat = new THREE.MeshPhysicalMaterial({ color: "#f3f3f3", roughness: 0.15, transparent: true, opacity: 0.35, depthWrite: false });
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const n = o.name.toLowerCase();
+    if (n.startsWith("lensesinterior")) { o.visible = false; return; }
+    if (n.startsWith("lenses")) {
+      // tinted lenses: darker at the top, lighter at the bottom, like real sunglasses
+      const geo = o.geometry.clone();
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 4);
+      for (let i = 0; i < pos.count; i++) {
+        const t = THREE.MathUtils.clamp(pos.getY(i) / 0.057, 0, 1);   // 0 at the bottom, 1 at the top
+        col.set([1, 1, 1, f.lens.dark * (0.8 + 0.25 * t)], i * 4);
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
+      o.geometry = geo;
+      o.material = lensMat; o.renderOrder = 4; return;
+    }
+    if (n.startsWith("nosepads")) { o.material = padMat; o.renderOrder = 3; return; }
+    if (n.startsWith("earhook")) {
+      // the ends of the arms: same colour as the frame, plain (no logo), fading out toward the ears
+      const geo = o.geometry.clone();
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 4);
+      for (let i = 0; i < pos.count; i++) {
+        const z = pos.getZ(i);                         // metres, 0 at the front, -0.157 at the end
+        col.set([1, 1, 1, THREE.MathUtils.clamp((z + 0.125) / 0.035, 0, 1)], i * 4);
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
+      o.geometry = geo;
+      o.material = frameMat.clone();
+      o.material.vertexColors = true;
+      o.material.transparent = true;
+      o.renderOrder = 2;
+      return;
+    }
+    o.material = frameMat;
+    o.renderOrder = 2;
+  });
+  // From metres to cm. The lens centre line (about 3.3 cm up the frame) sits on the line of the eyes,
+  // and the front of the frame about 2.3 cm in front of the eye corners.
+  model.scale.setScalar(100 * (f.size || 1));
+  model.position.set(0, -3.3 * (f.size || 1), 2.0);
+
   const group = new THREE.Group();
-  const info = readFrame(img);
-  const W = f.width, H = f.width * img.naturalHeight / img.naturalWidth;
-
-  // Front: the picture on a curved surface
-  const geo = new THREE.PlaneGeometry(W, H, 40, 1);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    pos.setZ(i, -BEND * x * x);
-  }
-  geo.computeVertexNormals();
-  const tex = new THREE.Texture(img);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  const front = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-    map: tex, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, depthWrite: false }));
-  front.position.set(0, f.up, FRONT_Z);
-  front.renderOrder = 3;
-  group.add(front);
-
-  // Arms: from the hinges back toward the ears
-  const armMat = new THREE.MeshStandardMaterial({
-    color: info.color, roughness: 0.35, metalness: 0.05,
-    transparent: f.armOpacity < 1, opacity: f.armOpacity });
-  const hingeY = (0.5 - info.hingeY) * H + f.up;
-  for (const side of [-1, 1]) {
-    const hx = (side < 0 ? info.left - 0.5 : info.right - 0.5) * W - side * 0.015;
-    const hz = FRONT_Z - BEND * hx * hx - 0.02;
-    const len = 1.15;
-    const arm = new THREE.Group();
-    arm.position.set(hx, hingeY, hz);
-    arm.rotation.y = side * 0.06;            // opens slightly outward
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.065, len), armMat);
-    bar.position.z = -len / 2;
-    arm.add(bar);
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.3), armMat);
-    tip.position.set(0, -0.09, -len - 0.12);
-    tip.rotation.x = -0.6;                   // bends down behind the ear
-    arm.add(tip);
-    arm.traverse(o => { o.renderOrder = 2; });
-    group.add(arm);
-  }
+  group.add(model);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(14, 7),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.22, depthWrite: false, depthTest: false }));
+  shadow.position.set(0, -0.9, 0.9);
+  shadow.renderOrder = 1;
+  group.add(shadow);
   return group;
 }
 
 // ---------- Frames picker ----------
 let current = 0;
 const glasses = [];
-FRAMES.forEach((f, i) => {
-  const im = new Image();
-  im.onload = () => {
-    glasses[i] = buildGlasses(f, im);
-    glasses[i].visible = i === current;
-    head.add(glasses[i]);
-  };
-  im.src = f.src;
-});
+const modelsReady = Promise.all(FRAMES.map(async (f, i) => {
+  glasses[i] = await buildGlasses(f);
+  glasses[i].visible = i === current;
+  head.add(glasses[i]);
+}));
 const picker = document.getElementById("frames");
 FRAMES.forEach((f, i) => {
   const b = document.createElement("button");
   b.className = "frame" + (i === 0 ? " on" : "");
-  b.innerHTML = `<img src="${f.src}" alt=""><div>${f.name}</div>${f.price ? `<div>${f.price}</div>` : ""}`;
+  b.innerHTML = `<img src="${f.thumb}" alt=""><div>${f.name}</div>${f.price ? `<div>${f.price}</div>` : ""}`;
   b.onclick = () => {
     current = i;
     glasses.forEach((g, j) => { if (g) g.visible = j === i; });
@@ -243,6 +267,7 @@ async function start() {
       },
       runningMode: "VIDEO",
       numFaces: 1,
+      outputFacialTransformationMatrixes: true,
     });
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
@@ -253,6 +278,7 @@ async function start() {
     renderer.setSize(canvas.width, canvas.height, false);
     camera.right = canvas.width; camera.bottom = -canvas.height;
     camera.updateProjectionMatrix();
+    await modelsReady;
     msg.style.display = "none";
     requestAnimationFrame(loop);
   } catch (e) {
@@ -262,41 +288,81 @@ async function start() {
 }
 
 // Face position and turn, smoothed so the glasses do not shake
-let pose = null;
-const SMOOTH = 0.45; // 0 = no smoothing, closer to 1 = smoother but slower
-let lastTime = -1;
+const EYE_CM = 9.0;      // usual distance between the outer corners of the eyes, in cm
+const SMOOTH = 0.5;      // 0 = no smoothing, closer to 1 = smoother but slower
 const V = THREE.Vector3;
+const MIRROR = new THREE.Matrix4().makeScale(-1, 1, 1);
+let pose = null;
+let lastTime = -1;
 
-function facePose(face, w, h) {
-  // Mirrored like the picture. z grows toward the camera.
+function facePose(face, matrix, w, h) {
+  // Mirrored like the picture. z grows toward the camera. Units: video pixels.
   const P = i => new V((1 - face[i].x) * w, -face[i].y * h, -face[i].z * w);
-  const a = P(33), b = P(263);            // outer eye corners
-  const xAxis = new V().subVectors(a, b);  // points to the right of the screen
-  const dist = xAxis.length();
-  xAxis.normalize();
-  const up = new V().subVectors(P(10), P(152));  // chin to forehead
-  return { origin: new V().addVectors(a, b).multiplyScalar(0.5), xAxis, up, dist };
+  const a = P(33), b = P(263);                     // outer eye corners
+  const origin = new V().addVectors(a, b).multiplyScalar(0.5);
+  const pxPerCm = a.distanceTo(b) / EYE_CM;
+  let q;
+  if (matrix) {
+    // head turn from MediaPipe's face model (more stable than single points)
+    const m = new THREE.Matrix4().fromArray(matrix.data);
+    q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(m));
+  } else {
+    // fallback: turn from the eye corners and forehead/chin points (in the camera's own, unmirrored view)
+    const U = i => new V(face[i].x * w, -face[i].y * h, -face[i].z * w);
+    const x = new V().subVectors(U(263), U(33)).normalize();
+    const y0 = new V().subVectors(U(10), U(152));
+    const y = y0.sub(x.clone().multiplyScalar(y0.dot(x))).normalize();
+    const z = new V().crossVectors(x, y);
+    q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  }
+  return { origin, pxPerCm, q };
 }
 
 function blend(p, n) {
   const k = 1 - SMOOTH;
   return {
     origin: p.origin.lerp(n.origin, k),
-    xAxis: p.xAxis.lerp(n.xAxis, k).normalize(),
-    up: p.up.lerp(n.up, k),
-    dist: p.dist + (n.dist - p.dist) * k,
+    pxPerCm: p.pxPerCm + (n.pxPerCm - p.pxPerCm) * k,
+    q: p.q.slerp(n.q, k),
   };
 }
 
 function placeHead(p) {
-  const x = p.xAxis.clone().normalize();
-  const y = p.up.clone().sub(x.clone().multiplyScalar(p.up.dot(x))).normalize();
-  const z = new V().crossVectors(x, y);
-  const m = new THREE.Matrix4().makeBasis(x, y, z);
-  m.scale(new V(p.dist, p.dist, p.dist));
+  // mirror(rotation) so the glasses turn the same way as the face in the mirrored picture
+  const m = new THREE.Matrix4().makeRotationFromQuaternion(p.q);
+  m.premultiply(MIRROR).multiply(MIRROR);
+  m.scale(new V(p.pxPerCm, p.pxPerCm, p.pxPerCm));
   m.setPosition(p.origin);
   head.matrix.copy(m);
   head.matrixWorldNeedsUpdate = true;
+}
+
+// Light: match the brightness and colour of the room, read from the face every few frames
+const probe = document.createElement("canvas");
+probe.width = probe.height = 16;
+const probeCtx = probe.getContext("2d", { willReadFrequently: true });
+let frameCount = 0;
+function readLight(face, w, h) {
+  let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+  for (const i of [234, 454, 10, 152]) {
+    x0 = Math.min(x0, face[i].x); x1 = Math.max(x1, face[i].x);
+    y0 = Math.min(y0, face[i].y); y1 = Math.max(y1, face[i].y);
+  }
+  probeCtx.drawImage(video, x0 * w, y0 * h, (x1 - x0) * w, (y1 - y0) * h, 0, 0, 16, 16);
+  const d = probeCtx.getImageData(0, 0, 16, 16).data;
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+  const n = d.length / 4;
+  r /= n * 255; g /= n * 255; b /= n * 255;
+  const lum = 0.3 * r + 0.59 * g + 0.11 * b;
+  const level = THREE.MathUtils.clamp(lum / 0.5, 0.35, 1.3);
+  const tint = new THREE.Color(r / Math.max(r, g, b), g / Math.max(r, g, b), b / Math.max(r, g, b))
+    .lerp(new THREE.Color(1, 1, 1), 0.6);
+  hemi.intensity += (1.2 * level - hemi.intensity) * 0.3;
+  sun.intensity += (1.2 * level - sun.intensity) * 0.3;
+  scene.environmentIntensity = THREE.MathUtils.lerp(scene.environmentIntensity ?? 1, level, 0.3);
+  hemi.color.lerp(tint, 0.3);
+  sun.color.lerp(tint, 0.3);
 }
 
 function loop() {
@@ -312,8 +378,10 @@ function loop() {
     const res = landmarker.detectForVideo(video, performance.now());
     const face = res.faceLandmarks && res.faceLandmarks[0];
     if (face) {
-      const next = facePose(face, w, h);
+      const mats = res.facialTransformationMatrixes;
+      const next = facePose(face, mats && mats[0], w, h);
       pose = pose ? blend(pose, next) : next;
+      if (frameCount++ % 10 === 0) readLight(face, w, h);
     } else {
       pose = null;
     }
