@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Essayez nos lunettes</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #111; color: #fff; font-family: system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; overflow: hidden; }
+  #view { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #video { display: none; }
+  #top { position: absolute; top: 0; left: 0; right: 0; padding: 14px 16px; padding-top: max(14px, env(safe-area-inset-top));
+         background: linear-gradient(#000a, #0000); font-weight: 600; font-size: 17px; }
+  #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+         padding: 24px; font-size: 16px; line-height: 1.4; }
+  #msg button { margin-top: 16px; }
+  #bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom));
+            background: linear-gradient(#0000, #000c 35%); }
+  #frames { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; }
+  .frame { flex: 0 0 auto; width: 96px; border-radius: 12px; background: #fff2; border: 2px solid transparent;
+           padding: 6px; text-align: center; font-size: 12px; color: #fff; }
+  .frame img { width: 100%; height: 38px; object-fit: contain; }
+  .frame.on { border-color: #fff; background: #fff3; }
+  #actions { display: flex; gap: 10px; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 13px 16px; font-weight: 600; font-size: 15px; }
+  #order { flex: 1; background: #25d366; color: #fff; }
+  #photo { background: #fff; color: #111; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="video" playsinline muted></video>
+  <canvas id="view"></canvas>
+  <div id="top"></div>
+  <div id="msg">Chargement…</div>
+  <div id="bottom">
+    <div id="frames"></div>
+    <div id="actions">
+      <button id="photo">📸 Photo</button>
+      <button id="order">Commander sur WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+// ===== 1. SETTINGS: change these for each shop =====
+const SHOP = {
+  name: "Optique Exemple",           // shop name shown at the top
+  whatsapp: "21600000000",           // shop WhatsApp number: country code + number, no + and no spaces
+};
+const FRAMES = [
+  // src: transparent PNG, front view, 1000 x 400 px, lens centres at 27.5% and 72.5% across, 50% down
+  // width: glasses width compared with the distance between the outer eye corners (bigger = wider)
+  // up: move the glasses up (+) or down (-), as a share of that same distance
+  { name: "Classic Black",  price: "139 DT", src: "frames/classic-black.png",  width: 1.55, up: 0 },
+  { name: "Round Tortoise", price: "149 DT", src: "frames/round-tortoise.png", width: 1.55, up: 0 },
+  { name: "Aviator Gold",   price: "189 DT", src: "frames/aviator-gold.png",   width: 1.60, up: 0.02 },
+];
+// ====================================================
+
+import { FaceLandmarker, FilesetResolver }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs";
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("view");
+const ctx = canvas.getContext("2d");
+const msg = document.getElementById("msg");
+document.getElementById("top").textContent = SHOP.name;
+document.title = SHOP.name + " · Essayage";
+
+// Load frame images and build the picker
+let current = 0;
+const images = FRAMES.map(f => { const im = new Image(); im.src = f.src; return im; });
+const picker = document.getElementById("frames");
+FRAMES.forEach((f, i) => {
+  const b = document.createElement("button");
+  b.className = "frame" + (i === 0 ? " on" : "");
+  b.innerHTML = `<img src="${f.src}" alt=""><div>${f.name}</div><div>${f.price}</div>`;
+  b.onclick = () => {
+    current = i;
+    picker.querySelectorAll(".frame").forEach((el, j) => el.classList.toggle("on", j === i));
+  };
+  picker.appendChild(b);
+});
+
+// WhatsApp order button
+document.getElementById("order").onclick = () => {
+  const f = FRAMES[current];
+  const text = `Bonjour ${SHOP.name}, je voudrais commander : ${f.name} (${f.price}).`;
+  window.open(`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
+};
+
+// Photo button: saves or shares what is on screen
+document.getElementById("photo").onclick = () => {
+  canvas.toBlob(async blob => {
+    const file = new File([blob], "essayage.jpg", { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: FRAMES[current].name }); return; } catch (e) { /* cancelled */ }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "essayage.jpg"; a.click();
+  }, "image/jpeg", 0.92);
+};
+
+// Start camera and face tracking
+let landmarker;
+async function start() {
+  try {
+    msg.textContent = "Chargement…";
+    const fileset = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm");
+    landmarker = await FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate: "GPU",
+      },
+      runningMode: "VIDEO",
+      numFaces: 1,
+    });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    msg.style.display = "none";
+    requestAnimationFrame(loop);
+  } catch (e) {
+    console.error(e);
+    msg.innerHTML = "Impossible d'ouvrir la caméra.<br>Autorisez la caméra puis réessayez.<br><button onclick='location.reload()'>Réessayer</button>";
+  }
+}
+
+// Smoothed position so the glasses do not shake
+let pose = null;
+const SMOOTH = 0.5; // 0 = no smoothing, closer to 1 = smoother but slower
+let lastTime = -1;
+
+function loop() {
+  const w = canvas.width, h = canvas.height;
+  // Draw the camera picture mirrored, like a real mirror
+  ctx.save();
+  ctx.translate(w, 0); ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, w, h);
+  ctx.restore();
+
+  if (video.currentTime !== lastTime) {
+    lastTime = video.currentTime;
+    const res = landmarker.detectForVideo(video, performance.now());
+    const face = res.faceLandmarks && res.faceLandmarks[0];
+    if (face) {
+      // 33 and 263 are the outer corners of the two eyes. x is mirrored to match the picture.
+      const a = { x: (1 - face[33].x) * w,  y: face[33].y * h };
+      const b = { x: (1 - face[263].x) * w, y: face[263].y * h };
+      const next = {
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+        dist: Math.hypot(b.x - a.x, b.y - a.y),
+        angle: Math.atan2(b.y - a.y, b.x - a.x),
+      };
+      if (next.angle > Math.PI / 2) next.angle -= Math.PI;
+      if (next.angle < -Math.PI / 2) next.angle += Math.PI;
+      pose = pose ? {
+        x: pose.x * SMOOTH + next.x * (1 - SMOOTH),
+        y: pose.y * SMOOTH + next.y * (1 - SMOOTH),
+        dist: pose.dist * SMOOTH + next.dist * (1 - SMOOTH),
+        angle: pose.angle * SMOOTH + next.angle * (1 - SMOOTH),
+      } : next;
+    } else {
+      pose = null;
+    }
+  }
+
+  const f = FRAMES[current], img = images[current];
+  if (pose && img.complete && img.naturalWidth) {
+    const gw = pose.dist * f.width;
+    const gh = gw * img.naturalHeight / img.naturalWidth;
+    ctx.save();
+    ctx.translate(pose.x, pose.y);
+    ctx.rotate(pose.angle);
+    ctx.drawImage(img, -gw / 2, -gh / 2 - f.up * pose.dist, gw, gh);
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+
+start();
+</script>
+</body>
+</html>
