@@ -53,6 +53,11 @@
   </div>
 </div>
 
+<script>
+  // shows a problem on screen instead of staying on "Chargement…"
+  addEventListener("error", e => { const m = document.getElementById("msg"); if (m) { m.style.display = "flex"; m.textContent = "Erreur : " + (e.message || e.error); } });
+  addEventListener("unhandledrejection", e => { const m = document.getElementById("msg"); if (m) { m.style.display = "flex"; m.textContent = "Erreur : " + (e.reason && e.reason.message || e.reason); } });
+</script>
 <script type="module">
 // ===== 1. SETTINGS: change these for each shop =====
 const SHOP = {
@@ -95,7 +100,9 @@ renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+try {   // reflections on the metal and the lenses
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+} catch (e) { console.warn("no reflections", e); }
 const camera = new THREE.OrthographicCamera(0, 1, 0, -1, -100000, 100000);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x554433, 1.2);
 scene.add(hemi);
