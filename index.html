@@ -165,6 +165,7 @@ function shadowTexture() {
     g.beginPath(); g.ellipse(cx, 120, 105, 82, 0, 0, Math.PI * 2); g.stroke();
   }
   g.fillStyle = "rgba(0,0,0,0.9)"; g.fillRect(40, 30, 432, 14);
+  for (const x of [228, 284]) { g.beginPath(); g.arc(x, 140, 12, 0, Math.PI * 2); g.fill(); }   // nose pads
   const t = new THREE.CanvasTexture(c);
   return t;
 }
@@ -184,8 +185,9 @@ async function buildGlasses(f) {
     color: f.frame.color, metalness: f.frame.metal, roughness: f.frame.rough, clearcoat: f.frame.metal < 1 ? 0.6 : 0,
     envMapIntensity: 1.2 });
   const lensMat = new THREE.MeshPhysicalMaterial({
-    color: f.lens.color, metalness: 0, roughness: 0.25, transparent: true, opacity: 1, vertexColors: true,
-    envMapIntensity: f.lens.mirror ? 0.25 : 0.08, specularIntensity: 0.3, toneMapped: false, iridescence: f.lens.mirror ? 1 : 0, iridescenceIOR: 1.8,
+    color: f.lens.color, metalness: 0, roughness: 0.38, transparent: true, opacity: 1, vertexColors: true,
+    envMapIntensity: f.lens.mirror ? 0.6 : 0.35, specularIntensity: 0.6, clearcoat: 0.4, clearcoatRoughness: 0.3,
+    toneMapped: false, iridescence: f.lens.mirror ? 1 : 0, iridescenceIOR: 1.8,
     side: THREE.DoubleSide, depthWrite: false });
   const padMat = new THREE.MeshPhysicalMaterial({ color: "#f3f3f3", roughness: 0.15, transparent: true, opacity: 0.35, depthWrite: false });
   model.traverse(o => {
@@ -210,8 +212,8 @@ async function buildGlasses(f) {
       const geo = o.geometry.clone();
       const pos = geo.attributes.position, col = new Float32Array(pos.count * 4);
       for (let i = 0; i < pos.count; i++) {
-        const z = pos.getZ(i);                         // metres, 0 at the front, -0.157 at the end
-        col.set([1, 1, 1, THREE.MathUtils.clamp((z + 0.125) / 0.035, 0, 1)], i * 4);
+        const z = pos.getZ(i);                         // metres, 0 at the front, -0.157 at the end; gone from 7 cm back
+        col.set([1, 1, 1, THREE.MathUtils.clamp((z + 0.07) / 0.03, 0, 1)], i * 4);
       }
       geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
       o.geometry = geo;
@@ -226,15 +228,16 @@ async function buildGlasses(f) {
   });
   // From metres to cm. The lens centre line (about 3.3 cm up the frame) sits on the line of the eyes,
   // and the front of the frame about 2.3 cm in front of the eye corners.
-  const size = 0.9 * (f.size || 1);     // the model is 15 cm wide; 0.9 gives a 13.5 cm frame on a 14.5 cm face
+  const size = 0.86 * (f.size || 1);    // the model is 15 cm wide; 0.86 gives a 12.9 cm frame on a 14.5 cm face
   model.scale.setScalar(100 * size);
-  model.position.set(0, -3.3 * size, 2.0);
+  model.position.set(0, -3.3 * size - 0.15, 2.0);
 
   const group = new THREE.Group();
   group.add(model);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(14, 7),
-    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.22, depthWrite: false, depthTest: false }));
-  shadow.position.set(0, -0.9, 0.9);
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false }));
+  shadow.scale.setScalar(size / 0.9);
+  shadow.position.set(0, -0.75, 0.9);
   shadow.renderOrder = 1;
   group.add(shadow);
   return group;
