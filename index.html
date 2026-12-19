@@ -68,13 +68,13 @@ const FRAMES = [
   // model: 3D model of the glasses (.glb), real size in metres, front facing +z, arms going back along -z
   // frame: colour and finish of the metal or plastic; lens: colour and how dark the lenses are (0 to 1)
   { name: "Aviateur argent", price: "", thumb: "frames/aviateur-argent.png", model: "models/aviator.glb",
-    frame: { color: "#d9dadd", metal: 1, rough: 0.22 }, lens: { color: "#0a2f45", dark: 0.82, mirror: true } },
+    frame: { color: "#d9dadd", metal: 1, rough: 0.22 }, lens: { color: "#0a2f45", dark: 0.6, mirror: true } },
   { name: "Aviateur doré", price: "", thumb: "frames/aviateur-dore.png", model: "models/aviator.glb",
-    frame: { color: "#d7b46a", metal: 1, rough: 0.25 }, lens: { color: "#1f3320", dark: 0.8 } },
+    frame: { color: "#d7b46a", metal: 1, rough: 0.25 }, lens: { color: "#24361f", dark: 0.55 } },
   { name: "Aviateur noir", price: "", thumb: "frames/aviateur-noir.png", model: "models/aviator.glb",
-    frame: { color: "#1c1c1e", metal: 0.6, rough: 0.45 }, lens: { color: "#141416", dark: 0.84 } },
+    frame: { color: "#1c1c1e", metal: 0.6, rough: 0.45 }, lens: { color: "#141416", dark: 0.6 } },
   { name: "Aviateur rose", price: "", thumb: "frames/aviateur-rose.png", model: "models/aviator.glb",
-    frame: { color: "#e7c3b6", metal: 1, rough: 0.25 }, lens: { color: "#6e3d52", dark: 0.6 } },
+    frame: { color: "#e7c3b6", metal: 1, rough: 0.25 }, lens: { color: "#6e3d52", dark: 0.42 } },
 ];
 // ====================================================
 
@@ -184,8 +184,8 @@ async function buildGlasses(f) {
     color: f.frame.color, metalness: f.frame.metal, roughness: f.frame.rough, clearcoat: f.frame.metal < 1 ? 0.6 : 0,
     envMapIntensity: 1.2 });
   const lensMat = new THREE.MeshPhysicalMaterial({
-    color: f.lens.color, metalness: 0, roughness: 0.03, transparent: true, opacity: 1, vertexColors: true,
-    envMapIntensity: f.lens.mirror ? 0.55 : 0.3, toneMapped: false, iridescence: f.lens.mirror ? 1 : 0, iridescenceIOR: 1.8,
+    color: f.lens.color, metalness: 0, roughness: 0.25, transparent: true, opacity: 1, vertexColors: true,
+    envMapIntensity: f.lens.mirror ? 0.25 : 0.08, specularIntensity: 0.3, toneMapped: false, iridescence: f.lens.mirror ? 1 : 0, iridescenceIOR: 1.8,
     side: THREE.DoubleSide, depthWrite: false });
   const padMat = new THREE.MeshPhysicalMaterial({ color: "#f3f3f3", roughness: 0.15, transparent: true, opacity: 0.35, depthWrite: false });
   model.traverse(o => {
@@ -198,7 +198,7 @@ async function buildGlasses(f) {
       const pos = geo.attributes.position, col = new Float32Array(pos.count * 4);
       for (let i = 0; i < pos.count; i++) {
         const t = THREE.MathUtils.clamp(pos.getY(i) / 0.057, 0, 1);   // 0 at the bottom, 1 at the top
-        col.set([1, 1, 1, f.lens.dark * (0.8 + 0.25 * t)], i * 4);
+        col.set([1, 1, 1, f.lens.dark * (0.55 + 0.45 * t)], i * 4);
       }
       geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
       o.geometry = geo;
@@ -226,8 +226,9 @@ async function buildGlasses(f) {
   });
   // From metres to cm. The lens centre line (about 3.3 cm up the frame) sits on the line of the eyes,
   // and the front of the frame about 2.3 cm in front of the eye corners.
-  model.scale.setScalar(100 * (f.size || 1));
-  model.position.set(0, -3.3 * (f.size || 1), 2.0);
+  const size = 0.9 * (f.size || 1);     // the model is 15 cm wide; 0.9 gives a 13.5 cm frame on a 14.5 cm face
+  model.scale.setScalar(100 * size);
+  model.position.set(0, -3.3 * size, 2.0);
 
   const group = new THREE.Group();
   group.add(model);
@@ -298,7 +299,7 @@ async function start() {
 }
 
 // Face position and turn, smoothed so the glasses do not shake
-const EYE_CM = 9.0;      // usual distance between the outer corners of the eyes, in cm
+const FACE_CM = 14.5;    // usual width of the face between the two sides at ear level (MediaPipe points 234 and 454), in cm
 const SMOOTH = 0.5;      // 0 = no smoothing, closer to 1 = smoother but slower
 const V = THREE.Vector3;
 const MIRROR = new THREE.Matrix4().makeScale(-1, 1, 1);
@@ -310,7 +311,8 @@ function facePose(face, matrix, w, h) {
   const P = i => new V((1 - face[i].x) * w, -face[i].y * h, -face[i].z * w);
   const a = P(33), b = P(263);                     // outer eye corners
   const origin = new V().addVectors(a, b).multiplyScalar(0.5);
-  const pxPerCm = a.distanceTo(b) / EYE_CM;
+  // size from the width of the face, so the frame never runs past the cheeks
+  const pxPerCm = P(234).distanceTo(P(454)) / FACE_CM;
   let q;
   if (matrix) {
     // head turn from MediaPipe's face model (more stable than single points)
