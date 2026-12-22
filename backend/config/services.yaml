@@ -24,6 +24,9 @@ services:
             - '../src/Domain/Order/OrderRecord.php'
             - '../src/Infrastructure/Persistence/Database.php'
             - '../src/Application/OrderNotFound.php'
+            - '../src/Application/InvalidCredentials.php'
+            - '../src/Domain/Shop/Shop.php'
+            - '../src/Domain/Shop/InvalidShopData.php'
             - '../src/Domain/Network/CustomerHistory.php'
             - '../src/Domain/Confirmation/ConfirmationMessage.php'
             - '../src/Domain/Phone/'
@@ -64,3 +67,4 @@ services:
 
     Confirmi\Domain\Network\RefusalNetwork: '@Confirmi\Infrastructure\Persistence\PdoRefusalNetwork'
     Confirmi\Domain\Order\OrderRepository: '@Confirmi\Infrastructure\Persistence\PdoOrderRepository'
+    Confirmi\Domain\Shop\ShopRepository: '@Confirmi\Infrastructure\Persistence\PdoShopRepository'

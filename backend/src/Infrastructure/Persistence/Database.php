@@ -52,5 +52,25 @@ final class Database
             )'
         );
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_orders_shop ON orders (shop_id, created_at)');
+
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS shops (
+                id VARCHAR(32) PRIMARY KEY,
+                email VARCHAR(190) NOT NULL UNIQUE,
+                password_hash VARCHAR(255) NOT NULL,
+                name VARCHAR(80) NOT NULL,
+                delivery_fee DECIMAL(10, 3) NOT NULL,
+                catalog TEXT NOT NULL,
+                created_at VARCHAR(32) NOT NULL
+            )'
+        );
+
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS api_tokens (
+                token_hash CHAR(64) PRIMARY KEY,
+                shop_id VARCHAR(32) NOT NULL,
+                expires_at VARCHAR(32) NOT NULL
+            )'
+        );
     }
 }

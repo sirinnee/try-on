@@ -17,6 +17,7 @@ use Confirmi\Domain\Order\OrderStatus;
 use Confirmi\Domain\Order\RuleBasedOrderParser;
 use Confirmi\Domain\Phone\TunisianPhoneNumber;
 use Confirmi\Domain\Risk\RiskScorer;
+use Confirmi\Domain\Shop\Shop;
 use Confirmi\Infrastructure\Persistence\Database;
 use Confirmi\Infrastructure\Persistence\PdoOrderRepository;
 use Confirmi\Infrastructure\Persistence\PdoRefusalNetwork;
@@ -89,11 +90,8 @@ final class ShopOrdersTest extends TestCase
     private function receive(string $shopId): \Confirmi\Domain\Order\OrderRecord
     {
         return $this->orders->receive(
-            $shopId,
+            new Shop($shopId, $shopId.'@example.com', 'unused-hash', 'Amira Style', 7.0, [new CatalogProduct('Robe longue', 79.0, ['robe'])]),
             "nheb robe, esmi Amira\nadresse: route de Gremda km 4, Sfax\n98 123 456",
-            'Amira Style',
-            7.0,
-            [new CatalogProduct('Robe longue', 79.0, ['robe'])],
             MessageLanguage::DarijaLatin,
         );
     }

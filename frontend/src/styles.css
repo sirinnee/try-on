@@ -93,3 +93,7 @@ small { color: var(--muted); }
 .risk { margin: 8px 0; }
 .original { white-space: pre-wrap; background: var(--bg); padding: 10px; border-radius: 8px; }
 .muted { color: var(--muted); }
+
+header.row { align-items: flex-start; margin-bottom: 20px; }
+header.row p { margin-bottom: 0; }
+button.link { background: none; color: var(--brand); padding: 0; font-weight: 500; text-decoration: underline; }

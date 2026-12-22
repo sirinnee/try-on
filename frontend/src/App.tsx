@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, whatsAppLink, type CatalogProduct, type Language, type OrderStatus, type SavedOrder, type Shop } from './api'
+import { api, SignedOut, whatsAppLink, type CatalogProduct, type Language, type OrderStatus, type SavedOrder, type Shop } from './api'
 
 const FIELD_LABELS: Record<string, string> = {
   customerName: 'Nom',
@@ -53,18 +53,25 @@ function parseCatalog(text: string): CatalogProduct[] {
     }))
 }
 
-function shopIdOf(name: string): string {
-  const id = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  return id.slice(0, 64) || 'ma-boutique'
+function catalogToText(catalog: CatalogProduct[]): string {
+  return catalog.map((p) => [p.name, String(p.price).replace('.', ','), p.aliases.join(', ')].filter(Boolean).join(' ; ')).join('\n')
 }
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString('fr-TN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-export default function App() {
-  const [shop, setShop] = useStored<Shop>('confirmi.shop', { name: 'Ma boutique', deliveryFee: 7 })
-  const [catalogText, setCatalogText] = useStored('confirmi.catalog', 'Robe longue ; 79 ; robe, rouba, فستان\nSac à main ; 45,5 ; sac, sak')
+interface Props {
+  shop: Shop
+  onShopChange: (shop: Shop) => void
+  onSignOut: () => void
+}
+
+export default function App({ shop, onShopChange, onSignOut }: Props) {
+  const [shopName, setShopName] = useState(shop.name)
+  const [deliveryFee, setDeliveryFee] = useState(shop.deliveryFee)
+  const [catalogText, setCatalogText] = useState(() => catalogToText(shop.catalog))
+  const [saved, setSaved] = useState<string | null>(null)
   const [language, setLanguage] = useStored<Language>('confirmi.language', 'darija_latin')
   const [view, setView] = useState<'new' | 'list'>('new')
   const [message, setMessage] = useState('')
@@ -76,16 +83,16 @@ export default function App() {
   const [busy, setBusy] = useState(false)
 
   const catalog = useMemo(() => parseCatalog(catalogText), [catalogText])
-  const shopId = useMemo(() => shopIdOf(shop.name), [shop.name])
   const toConfirm = orders.filter((o) => o.status === 'pending' || o.status === 'change_requested').length
 
   const refresh = useCallback(async () => {
     try {
-      setOrders(await api.listOrders(shopId))
+      setOrders(await api.listOrders())
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      if (e instanceof SignedOut) onSignOut()
+      else setError(e instanceof Error ? e.message : String(e))
     }
-  }, [shopId])
+  }, [onSignOut])
 
   useEffect(() => {
     void refresh()
@@ -109,14 +116,21 @@ export default function App() {
     try {
       await action()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      if (e instanceof SignedOut) onSignOut()
+      else setError(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
     }
   }
 
+  const saveShop = () => run(async () => {
+    const updatedShop = await api.saveShop(shopName, deliveryFee, catalog)
+    onShopChange(updatedShop)
+    setSaved('Enregistré.')
+  })
+
   const receive = () => run(async () => {
-    const order = await api.receiveOrder(shopId, message, shop, catalog, language)
+    const order = await api.receiveOrder(message, language)
     updated(order)
     open(order)
     setMessage('')
@@ -124,13 +138,13 @@ export default function App() {
 
   const sendReply = () => run(async () => {
     if (!selected) return
-    updated(await api.replyToOrder(shopId, selected.id, reply))
+    updated(await api.replyToOrder(selected.id, reply))
     setReply('')
   })
 
   const deliver = (outcome: 'delivered' | 'refused') => run(async () => {
     if (!selected) return
-    updated(await api.markDelivery(shopId, selected.id, outcome))
+    updated(await api.markDelivery(selected.id, outcome))
   })
 
   const order = selected?.order
@@ -138,26 +152,32 @@ export default function App() {
 
   return (
     <main>
-      <header>
-        <h1>Confirmi</h1>
-        <p>Confirmez vos commandes payées à la livraison avant d'envoyer le colis.</p>
+      <header className="row spread">
+        <div>
+          <h1>Confirmi</h1>
+          <p>{shop.name} · {shop.email}</p>
+        </div>
+        <button className="ghost" onClick={onSignOut}>Se déconnecter</button>
       </header>
 
-      <details className="card">
+      <details className="card" open={shop.catalog.length === 0}>
         <summary>Ma boutique et mes produits</summary>
         <label>
           Nom de la boutique
-          <input value={shop.name} onChange={(e) => setShop({ ...shop, name: e.target.value })} />
+          <input value={shopName} onChange={(e) => { setShopName(e.target.value); setSaved(null) }} maxLength={80} />
         </label>
         <label>
           Frais de livraison (DT)
-          <input type="number" min="0" step="0.5" value={shop.deliveryFee} onChange={(e) => setShop({ ...shop, deliveryFee: Number(e.target.value) })} />
+          <input type="number" min="0" step="0.5" value={deliveryFee} onChange={(e) => { setDeliveryFee(Number(e.target.value)); setSaved(null) }} />
         </label>
         <label>
           Produits, un par ligne : nom ; prix ; autres noms
-          <textarea rows={4} value={catalogText} onChange={(e) => setCatalogText(e.target.value)} />
+          <textarea rows={4} placeholder={'Robe longue ; 79 ; robe, rouba, فستان\nSac à main ; 45,5 ; sac'} value={catalogText} onChange={(e) => { setCatalogText(e.target.value); setSaved(null) }} dir="auto" />
         </label>
-        <small>{catalog.length} produit(s) reconnu(s).</small>
+        <div className="row spread">
+          <small>{catalog.length} produit(s) reconnu(s). {saved}</small>
+          <button onClick={saveShop} disabled={busy}>Enregistrer</button>
+        </div>
       </details>
 
       <nav className="tabs">

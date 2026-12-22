@@ -12,8 +12,9 @@ Confirmi does that confirmation with AI, in the language customers actually writ
 2. **Scores the refusal risk.** 0 to 100, with every point explained ("2 parcels refused by this number in the network", "no address").
 3. **Writes the confirmation message** in Darija (Latin or Arabic script) or French, and opens it in the seller's WhatsApp in one click.
 4. **Understands the answer.** "ey behi", "na3am", "ايه" → confirmed; "le", "ma nhebch", "لا" → cancelled; "nbadel el taille" → change requested.
-5. **Keeps every order** in a list with its status: to confirm, confirmed, change requested, cancelled, delivered, refused.
-6. **Learns from deliveries.** After delivery, the seller marks the parcel delivered or refused. That feeds a **shared refusal network**: each new shop makes the score better for every other shop.
+5. **One account per shop.** Each seller signs in and sees only her own orders, products and delivery fee.
+6. **Keeps every order** in a list with its status: to confirm, confirmed, change requested, cancelled, delivered, refused.
+7. **Learns from deliveries.** After delivery, the seller marks the parcel delivered or refused. That feeds a **shared refusal network**: each new shop makes the score better for every other shop.
 
 ## Architecture
 
@@ -36,7 +37,7 @@ The code follows a hexagonal layout (`backend/src`):
 | Layer | What lives there |
 | --- | --- |
 | `Domain` | Pure PHP, no framework: Tunisian phone numbers, the 24 governorates and their spellings, the text normalizer for Arabizi and Arabic, the rule-based order reader, the risk scorer, the confirmation messages, the reply classifier. |
-| `Application` | The use cases: analyse a message, and a shop's day (receive an order, read the reply, record the delivery). |
+| `Application` | The use cases: shop accounts (sign-up, sign-in, tokens), analysing a message, and a shop's day (receive an order, read the reply, record the delivery). |
 | `Infrastructure` | The language-model clients (Gemini, OpenAI-compatible such as a local Ollama model) and the PDO refusal network. |
 | `UI/Http` | The Symfony controller. |
 
@@ -62,7 +63,7 @@ php -S 127.0.0.1:8000 -t public
 cd frontend
 npm install
 npm run dev
-# Open http://localhost:5173 and press "Exemple", then "Analyser"
+# Open http://localhost:5173, create your shop's account, add your products, then press "Exemple"
 ```
 
 Or with Docker, which also starts PostgreSQL:
@@ -92,24 +93,33 @@ Or a model running on your own computer with [Ollama](https://ollama.com): `LLM_
 
 ## API
 
-There is no sign-in yet, so anyone who knows a shop's name can read its orders. Run it on your own computer until shop accounts exist.
+Every route except `health`, sign-up, sign-in and the reply demo needs `Authorization: Bearer <token>`. A shop only ever sees its own orders.
 
 | Method | Path | Body |
 | --- | --- | --- |
-| `POST` | `/api/shops/{shopId}/orders` | Same body as `/api/orders/analyze`. Saves the order and returns it with its `id` and `status`. |
-| `GET` | `/api/shops/{shopId}/orders` | The shop's orders, newest first. |
-| `POST` | `/api/shops/{shopId}/orders/{id}/reply` | `{"reply": "ey behi"}`: reads the customer's answer and moves the status. |
-| `POST` | `/api/shops/{shopId}/orders/{id}/delivery` | `{"outcome": "delivered"}` or `"refused"`: closes the order and feeds the network. |
-| `POST` | `/api/orders/analyze` | `{"message": "...", "shop": {"name": "Amira Style", "deliveryFee": 7}, "catalog": [{"name": "Robe longue", "price": 79, "aliases": ["robe"]}], "language": "darija_latin"}` |
-| `POST` | `/api/replies/classify` | `{"reply": "ey behi"}` |
-| `POST` | `/api/outcomes` | `{"phone": "98123456", "outcome": "refused", "shopId": "amira-style"}` |
+| `POST` | `/api/auth/register` | `{"email": "...", "password": "...", "shopName": "Amira Style"}` → `{"token": "...", "shop": {...}}` |
+| `POST` | `/api/auth/login` | `{"email": "...", "password": "..."}` → `{"token": "...", "shop": {...}}` |
+| `POST` | `/api/auth/logout` | |
+| `GET` / `PUT` | `/api/shop` | `{"name": "Amira Style", "deliveryFee": 7, "catalog": [{"name": "Robe longue", "price": 79, "aliases": ["robe"]}]}` |
+| `POST` | `/api/orders` | `{"message": "...", "language": "darija_latin"}`: reads the order with the shop's own catalog and keeps it. |
+| `GET` | `/api/orders` | The shop's orders, newest first. |
+| `POST` | `/api/orders/{id}/reply` | `{"reply": "ey behi"}`: reads the customer's answer and moves the status. |
+| `POST` | `/api/orders/{id}/delivery` | `{"outcome": "delivered"}` or `"refused"`: closes the order and feeds the network. |
+| `POST` | `/api/replies/classify` | `{"reply": "ma nhebch"}`: public demo of the reply reader. |
 | `GET` | `/api/health` | |
+
+### Security
+
+- Passwords are stored with `password_hash` (bcrypt today, upgraded automatically when PHP's default gets stronger).
+- A session is a random 256-bit token, valid 30 days. Only its SHA-256 hash is stored, so a copy of the database cannot be used to sign in.
+- Sign-in gives the same answer, in the same time, whether the email exists or not.
+- Delivery outcomes can only be recorded on a shop's own orders, so nobody can fill the network with fake refusals from outside.
+- Still to do before going public: limiting sign-in attempts, password reset by email, and HTTPS on the server.
 
 ## Next steps
 
 - Send and receive confirmations automatically through the WhatsApp Business Cloud API, instead of one click per order.
 - Connect Tunisian delivery companies, so outcomes are recorded without the seller clicking.
-- Shop accounts with sign-in, so each shop sees only its own orders.
 - Learn the risk weights from the network's real outcomes.
 - Voice confirmation calls in Darija for customers who do not answer messages.
 

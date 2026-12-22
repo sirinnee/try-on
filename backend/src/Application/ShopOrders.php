@@ -8,10 +8,10 @@ use Confirmi\Domain\Confirmation\MessageLanguage;
 use Confirmi\Domain\Confirmation\ReplyClassifier;
 use Confirmi\Domain\Network\DeliveryOutcome;
 use Confirmi\Domain\Network\RefusalNetwork;
-use Confirmi\Domain\Order\CatalogProduct;
 use Confirmi\Domain\Order\OrderRecord;
 use Confirmi\Domain\Order\OrderRepository;
 use Confirmi\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Shop\Shop;
 
 /**
  * A shop's day: orders come in, customers answer, parcels are delivered or refused.
@@ -26,12 +26,11 @@ final readonly class ShopOrders
     ) {
     }
 
-    /**
-     * @param list<CatalogProduct> $catalog
-     */
-    public function receive(string $shopId, string $message, string $shopName, float $deliveryFee, array $catalog, MessageLanguage $language): OrderRecord
+    /** Reads a new order with the shop's own name, delivery fee and catalog, and keeps it. */
+    public function receive(Shop $shop, string $message, MessageLanguage $language): OrderRecord
     {
-        $analysis = ($this->analyze)($message, $shopName, $deliveryFee, $catalog, $language);
+        $shopId = $shop->id;
+        $analysis = ($this->analyze)($message, $shop->name(), $shop->deliveryFee(), $shop->catalog(), $language);
         $phone = is_string($analysis['order']['phone'] ?? null) ? TunisianPhoneNumber::tryFrom($analysis['order']['phone']) : null;
 
         $order = new OrderRecord(OrderRecord::newId(), $shopId, $message, $analysis, $phone, $this->now());
