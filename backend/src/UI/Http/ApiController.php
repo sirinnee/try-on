@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Akked\UI\Http;
+namespace Confirmi\UI\Http;
 
-use Akked\Application\AnalyzeOrderMessage;
-use Akked\Application\OrderNotFound;
-use Akked\Application\RecordDeliveryOutcome;
-use Akked\Application\ShopOrders;
-use Akked\Domain\Network\DeliveryOutcome;
-use Akked\Domain\Order\OrderRecord;
-use Akked\Domain\Confirmation\MessageLanguage;
-use Akked\Domain\Confirmation\ReplyClassifier;
-use Akked\Domain\Order\CatalogProduct;
+use Confirmi\Application\AnalyzeOrderMessage;
+use Confirmi\Application\OrderNotFound;
+use Confirmi\Application\RecordDeliveryOutcome;
+use Confirmi\Application\ShopOrders;
+use Confirmi\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Order\OrderRecord;
+use Confirmi\Domain\Confirmation\MessageLanguage;
+use Confirmi\Domain\Confirmation\ReplyClassifier;
+use Confirmi\Domain\Order\CatalogProduct;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

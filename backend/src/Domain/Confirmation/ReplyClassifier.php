@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Confirmation;
+namespace Confirmi\Domain\Confirmation;
 
-use Akked\Domain\Text\TextNormalizer;
+use Confirmi\Domain\Text\TextNormalizer;
 
 /**
  * Understands the customer's answer to the confirmation message:
@@ -31,7 +31,7 @@ final class ReplyClassifier
 
     private const CONFIRM_WORDS = [
         'ey', 'eyh', 'eih', 'ih', 'iyeh', 'iyh', 'ay', 'ayh', 'oui', 'ouii', 'wi', 'ok', 'okay', 'okey', 'behi', 'bahi',
-        'mriguel', 'tamam', 'naam', 'akid', 'akked', 'confirme', 'confirmee', 'dacord', 'daccord', 'cv', 'yes', 'yep',
+        'mriguel', 'tamam', 'naam', 'akid', 'akked', 'confirmi', 'confirme', 'confirmee', 'dacord', 'daccord', 'cv', 'yes', 'yep',
         'ايه', 'ايوه', 'نعم', 'باهي', 'اوكي', 'اكيد', 'مريقل', 'تمام', 'هايل',
     ];
 

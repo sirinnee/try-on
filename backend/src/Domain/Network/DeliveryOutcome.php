@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Network;
+namespace Confirmi\Domain\Network;
 
 enum DeliveryOutcome: string
 {

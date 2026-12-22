@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Akked\Kernel;
+use Confirmi\Kernel;
 use Symfony\Component\Dotenv\Dotenv;
 use Symfony\Component\HttpFoundation\Request;
 

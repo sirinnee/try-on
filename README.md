@@ -1,14 +1,14 @@
-# Akked: AI order confirmation for cash-on-delivery shops
+# Confirmi: AI order confirmation for cash-on-delivery shops
 
-> *Akked* (أكّد) means "confirm" in Tunisian Darija. Working name.
+> *Confirmi* sounds the way Tunisian sellers say it: "confirmi", confirm (the order).
 
 In Tunisia, most online orders are paid in cash at the door, and about 30% of them are refused at delivery ([Tunisie Numérique, citing Tayara.tn](https://www.tunisienumerique.com/retours-ecommerce-menace-rentabilite/)). Every refused parcel costs the shop the delivery fee and ties up stock. In Morocco, shops already pay for phone teams that confirm each order before it ships ([YouCan Confirm](https://youcan.shop/en/help/blog/confirm)).
 
-Akked does that confirmation with AI, in the language customers actually write: Darija in Latin letters ("Arabizi", like `nheb zouz robe taille M`), Darija in Arabic script, and French.
+Confirmi does that confirmation with AI, in the language customers actually write: Darija in Latin letters ("Arabizi", like `nheb zouz robe taille M`), Darija in Arabic script, and French.
 
 ## What it does
 
-1. **Reads the order.** The seller pastes the customer's Instagram, Facebook or WhatsApp message. Akked returns a clean order: name, phone, governorate, address, products from the shop's catalog, quantity, size, colour, total. It says which details are missing.
+1. **Reads the order.** The seller pastes the customer's Instagram, Facebook or WhatsApp message. Confirmi returns a clean order: name, phone, governorate, address, products from the shop's catalog, quantity, size, colour, total. It says which details are missing.
 2. **Scores the refusal risk.** 0 to 100, with every point explained ("2 parcels refused by this number in the network", "no address").
 3. **Writes the confirmation message** in Darija (Latin or Arabic script) or French, and opens it in the seller's WhatsApp in one click.
 4. **Understands the answer.** "ey behi", "na3am", "ايه" → confirmed; "le", "ma nhebch", "لا" → cancelled; "nbadel el taille" → change requested.

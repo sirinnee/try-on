@@ -1,5 +1,5 @@
 controllers:
     resource:
         path: ../src/UI/Http/
-        namespace: Akked\UI\Http
+        namespace: Confirmi\UI\Http
     type: attribute

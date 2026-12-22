@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Akked\Infrastructure\Llm;
+namespace Confirmi\Infrastructure\Llm;
 
-use Akked\Domain\Geo\Governorate;
-use Akked\Domain\Order\CatalogProduct;
-use Akked\Domain\Order\OrderItem;
-use Akked\Domain\Order\OrderParser;
-use Akked\Domain\Order\ParsedOrder;
-use Akked\Domain\Phone\TunisianPhoneNumber;
-use Akked\Domain\Text\TextNormalizer;
+use Confirmi\Domain\Geo\Governorate;
+use Confirmi\Domain\Order\CatalogProduct;
+use Confirmi\Domain\Order\OrderItem;
+use Confirmi\Domain\Order\OrderParser;
+use Confirmi\Domain\Order\ParsedOrder;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Text\TextNormalizer;
 
 /**
  * Hybrid reader: the language model understands free Darija, and every value it

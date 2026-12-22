@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Application;
+namespace Confirmi\Application;
 
 final class OrderNotFound extends \RuntimeException
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Akked\Tests\Domain;
+namespace Confirmi\Tests\Domain;
 
-use Akked\Domain\Confirmation\ReplyClassifier;
-use Akked\Domain\Confirmation\ReplyIntent;
+use Confirmi\Domain\Confirmation\ReplyClassifier;
+use Confirmi\Domain\Confirmation\ReplyIntent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

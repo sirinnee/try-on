@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Akked\Tests\Application;
+namespace Confirmi\Tests\Application;
 
-use Akked\Application\AnalyzeOrderMessage;
-use Akked\Domain\Confirmation\ConfirmationMessageBuilder;
-use Akked\Domain\Confirmation\MessageLanguage;
-use Akked\Domain\Network\DeliveryOutcome;
-use Akked\Domain\Network\PhoneHasher;
-use Akked\Domain\Order\CatalogProduct;
-use Akked\Domain\Order\RuleBasedOrderParser;
-use Akked\Domain\Phone\TunisianPhoneNumber;
-use Akked\Domain\Risk\RiskScorer;
-use Akked\Infrastructure\Llm\LlmClient;
-use Akked\Infrastructure\Llm\LlmOrderParser;
-use Akked\Infrastructure\Llm\LlmUnavailable;
-use Akked\Infrastructure\Persistence\Database;
-use Akked\Infrastructure\Persistence\PdoRefusalNetwork;
+use Confirmi\Application\AnalyzeOrderMessage;
+use Confirmi\Domain\Confirmation\ConfirmationMessageBuilder;
+use Confirmi\Domain\Confirmation\MessageLanguage;
+use Confirmi\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Network\PhoneHasher;
+use Confirmi\Domain\Order\CatalogProduct;
+use Confirmi\Domain\Order\RuleBasedOrderParser;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Risk\RiskScorer;
+use Confirmi\Infrastructure\Llm\LlmClient;
+use Confirmi\Infrastructure\Llm\LlmOrderParser;
+use Confirmi\Infrastructure\Llm\LlmUnavailable;
+use Confirmi\Infrastructure\Persistence\Database;
+use Confirmi\Infrastructure\Persistence\PdoRefusalNetwork;
 use PHPUnit\Framework\TestCase;
 
 final class AnalyzeOrderMessageTest extends TestCase
@@ -88,7 +88,7 @@ final class AnalyzeOrderMessageTest extends TestCase
         self::assertSame('Sac à main', $result['order']['items'][0]['name']);
     }
 
-    private function analyzer(\Akked\Domain\Order\OrderParser $parser, ?PdoRefusalNetwork $network = null): AnalyzeOrderMessage
+    private function analyzer(\Confirmi\Domain\Order\OrderParser $parser, ?PdoRefusalNetwork $network = null): AnalyzeOrderMessage
     {
         return new AnalyzeOrderMessage(
             $parser,

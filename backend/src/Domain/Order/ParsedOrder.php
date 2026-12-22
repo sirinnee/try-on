@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Order;
+namespace Confirmi\Domain\Order;
 
-use Akked\Domain\Geo\Governorate;
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Geo\Governorate;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 /**
  * What we understood from a customer's message. Every field may be missing:

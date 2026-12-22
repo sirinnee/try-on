@@ -3,7 +3,7 @@ parameters:
     env(LLM_API_KEY): ''
     env(LLM_MODEL): ''
     env(LLM_BASE_URL): ''
-    env(DATABASE_DSN): 'sqlite:%kernel.project_dir%/var/akked.sqlite'
+    env(DATABASE_DSN): 'sqlite:%kernel.project_dir%/var/confirmi.sqlite'
     env(DATABASE_USER): ''
     env(DATABASE_PASSWORD): ''
 
@@ -12,7 +12,7 @@ services:
         autowire: true
         autoconfigure: true
 
-    Akked\:
+    Confirmi\:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
@@ -31,15 +31,15 @@ services:
             - '../src/Infrastructure/Llm/OpenAiCompatibleClient.php'
             - '../src/Infrastructure/Llm/LlmUnavailable.php'
 
-    Akked\UI\Http\:
+    Confirmi\UI\Http\:
         resource: '../src/UI/Http/'
         tags: ['controller.service_arguments']
 
-    Akked\Domain\Network\PhoneHasher:
+    Confirmi\Domain\Network\PhoneHasher:
         arguments: ['%env(PHONE_HASH_SECRET)%']
 
-    Akked\Infrastructure\Llm\LlmClient:
-        factory: ['Akked\Infrastructure\Llm\LlmClientFactory', 'create']
+    Confirmi\Infrastructure\Llm\LlmClient:
+        factory: ['Confirmi\Infrastructure\Llm\LlmClientFactory', 'create']
         arguments:
             - '@http_client'
             - '%env(LLM_PROVIDER)%'
@@ -47,20 +47,20 @@ services:
             - '%env(LLM_MODEL)%'
             - '%env(LLM_BASE_URL)%'
 
-    Akked\Domain\Order\RuleBasedOrderParser: ~
+    Confirmi\Domain\Order\RuleBasedOrderParser: ~
 
-    Akked\Domain\Order\OrderParser:
-        class: Akked\Infrastructure\Llm\LlmOrderParser
+    Confirmi\Domain\Order\OrderParser:
+        class: Confirmi\Infrastructure\Llm\LlmOrderParser
         arguments:
-            $fallback: '@Akked\Domain\Order\RuleBasedOrderParser'
+            $fallback: '@Confirmi\Domain\Order\RuleBasedOrderParser'
 
     PDO:
         class: PDO
-        factory: ['Akked\Infrastructure\Persistence\Database', 'connect']
+        factory: ['Confirmi\Infrastructure\Persistence\Database', 'connect']
         arguments:
             - '%env(DATABASE_DSN)%'
             - '%env(DATABASE_USER)%'
             - '%env(DATABASE_PASSWORD)%'
 
-    Akked\Domain\Network\RefusalNetwork: '@Akked\Infrastructure\Persistence\PdoRefusalNetwork'
-    Akked\Domain\Order\OrderRepository: '@Akked\Infrastructure\Persistence\PdoOrderRepository'
+    Confirmi\Domain\Network\RefusalNetwork: '@Confirmi\Infrastructure\Persistence\PdoRefusalNetwork'
+    Confirmi\Domain\Order\OrderRepository: '@Confirmi\Infrastructure\Persistence\PdoOrderRepository'

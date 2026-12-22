@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Akked\Application;
+namespace Confirmi\Application;
 
-use Akked\Domain\Confirmation\MessageLanguage;
-use Akked\Domain\Confirmation\ReplyClassifier;
-use Akked\Domain\Network\DeliveryOutcome;
-use Akked\Domain\Network\RefusalNetwork;
-use Akked\Domain\Order\CatalogProduct;
-use Akked\Domain\Order\OrderRecord;
-use Akked\Domain\Order\OrderRepository;
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Confirmation\MessageLanguage;
+use Confirmi\Domain\Confirmation\ReplyClassifier;
+use Confirmi\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Network\RefusalNetwork;
+use Confirmi\Domain\Order\CatalogProduct;
+use Confirmi\Domain\Order\OrderRecord;
+use Confirmi\Domain\Order\OrderRepository;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 /**
  * A shop's day: orders come in, customers answer, parcels are delivered or refused.

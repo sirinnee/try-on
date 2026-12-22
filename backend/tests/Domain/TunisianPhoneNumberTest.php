@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Akked\Tests\Domain;
+namespace Confirmi\Tests\Domain;
 
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

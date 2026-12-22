@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Network;
+namespace Confirmi\Domain\Network;
 
 /**
  * What the shared network knows about one phone number, across every shop.

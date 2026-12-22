@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Order;
+namespace Confirmi\Domain\Order;
 
 final readonly class OrderItem
 {

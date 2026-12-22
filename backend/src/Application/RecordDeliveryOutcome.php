@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Akked\Application;
+namespace Confirmi\Application;
 
-use Akked\Domain\Network\DeliveryOutcome;
-use Akked\Domain\Network\RefusalNetwork;
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Network\RefusalNetwork;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 /**
  * After delivery, the seller marks the parcel as delivered or refused.

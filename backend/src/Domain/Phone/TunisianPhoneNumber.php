@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Phone;
+namespace Confirmi\Domain\Phone;
 
-use Akked\Domain\Text\TextNormalizer;
+use Confirmi\Domain\Text\TextNormalizer;
 
 /**
  * A Tunisian phone number: 8 digits, with an optional +216 / 00216 prefix.

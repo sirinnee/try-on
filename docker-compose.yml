@@ -4,9 +4,9 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_DB: akked
-      POSTGRES_USER: akked
-      POSTGRES_PASSWORD: akked
+      POSTGRES_DB: confirmi
+      POSTGRES_USER: confirmi
+      POSTGRES_PASSWORD: confirmi
     volumes:
       - db-data:/var/lib/postgresql/data
 
@@ -23,9 +23,9 @@ services:
     command: sh -c "apt-get update -qq && apt-get install -y -qq libpq-dev > /dev/null && docker-php-ext-install pdo_pgsql > /dev/null && php -S 0.0.0.0:8000 -t public"
     environment:
       APP_ENV: dev
-      DATABASE_DSN: "pgsql:host=db;port=5432;dbname=akked"
-      DATABASE_USER: akked
-      DATABASE_PASSWORD: akked
+      DATABASE_DSN: "pgsql:host=db;port=5432;dbname=confirmi"
+      DATABASE_USER: confirmi
+      DATABASE_PASSWORD: confirmi
     volumes:
       - ./backend:/app
     ports:

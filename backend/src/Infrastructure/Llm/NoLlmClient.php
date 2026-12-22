@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Infrastructure\Llm;
+namespace Confirmi\Infrastructure\Llm;
 
 /** Used when no API key is configured: the app then runs on rules only, at zero cost. */
 final class NoLlmClient implements LlmClient

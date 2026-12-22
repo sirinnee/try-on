@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Akked\Infrastructure\Persistence;
+namespace Confirmi\Infrastructure\Persistence;
 
-use Akked\Domain\Network\CustomerHistory;
-use Akked\Domain\Network\DeliveryOutcome;
-use Akked\Domain\Network\RefusalNetwork;
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Network\CustomerHistory;
+use Confirmi\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Network\RefusalNetwork;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 /** For tests. */
 final class InMemoryRefusalNetwork implements RefusalNetwork

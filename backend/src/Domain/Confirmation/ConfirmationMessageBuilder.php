@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Confirmation;
+namespace Confirmi\Domain\Confirmation;
 
-use Akked\Domain\Geo\Governorate;
-use Akked\Domain\Order\OrderItem;
-use Akked\Domain\Order\ParsedOrder;
+use Confirmi\Domain\Geo\Governorate;
+use Confirmi\Domain\Order\OrderItem;
+use Confirmi\Domain\Order\ParsedOrder;
 
 /**
  * Writes the message that asks the customer to confirm, in the customer's language.
@@ -56,7 +56,7 @@ final class ConfirmationMessageBuilder
         if ('' !== $address) {
             $lines[] = 'El adresse: '.$address.'.';
         }
-        $lines[] = 'T2akked el commande? Jaweb b "ey" walla "le". Ya3tik essa7a!';
+        $lines[] = 'T2confirmi el commande? Jaweb b "ey" walla "le". Ya3tik essa7a!';
 
         return implode("\n", $lines);
     }

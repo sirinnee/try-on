@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Confirmation;
+namespace Confirmi\Domain\Confirmation;
 
 enum ReplyIntent: string
 {

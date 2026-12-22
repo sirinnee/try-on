@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Geo;
+namespace Confirmi\Domain\Geo;
 
-use Akked\Domain\Text\TextNormalizer;
+use Confirmi\Domain\Text\TextNormalizer;
 
 /**
  * The 24 governorates of Tunisia, with the spellings customers actually use

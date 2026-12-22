@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Order;
+namespace Confirmi\Domain\Order;
 
 /**
  * A product the shop sells. Aliases are the other names customers use for it

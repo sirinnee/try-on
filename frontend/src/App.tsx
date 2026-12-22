@@ -63,9 +63,9 @@ function formatDate(iso: string): string {
 }
 
 export default function App() {
-  const [shop, setShop] = useStored<Shop>('akked.shop', { name: 'Ma boutique', deliveryFee: 7 })
-  const [catalogText, setCatalogText] = useStored('akked.catalog', 'Robe longue ; 79 ; robe, rouba, فستان\nSac à main ; 45,5 ; sac, sak')
-  const [language, setLanguage] = useStored<Language>('akked.language', 'darija_latin')
+  const [shop, setShop] = useStored<Shop>('confirmi.shop', { name: 'Ma boutique', deliveryFee: 7 })
+  const [catalogText, setCatalogText] = useStored('confirmi.catalog', 'Robe longue ; 79 ; robe, rouba, فستان\nSac à main ; 45,5 ; sac, sak')
+  const [language, setLanguage] = useStored<Language>('confirmi.language', 'darija_latin')
   const [view, setView] = useState<'new' | 'list'>('new')
   const [message, setMessage] = useState('')
   const [orders, setOrders] = useState<SavedOrder[]>([])
@@ -139,7 +139,7 @@ export default function App() {
   return (
     <main>
       <header>
-        <h1>Akked</h1>
+        <h1>Confirmi</h1>
         <p>Confirmez vos commandes payées à la livraison avant d'envoyer le colis.</p>
       </header>
 

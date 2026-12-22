@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Akked\Application;
+namespace Confirmi\Application;
 
-use Akked\Domain\Confirmation\ConfirmationMessageBuilder;
-use Akked\Domain\Confirmation\MessageLanguage;
-use Akked\Domain\Network\CustomerHistory;
-use Akked\Domain\Network\RefusalNetwork;
-use Akked\Domain\Order\CatalogProduct;
-use Akked\Domain\Order\OrderParser;
-use Akked\Domain\Risk\RiskScorer;
+use Confirmi\Domain\Confirmation\ConfirmationMessageBuilder;
+use Confirmi\Domain\Confirmation\MessageLanguage;
+use Confirmi\Domain\Network\CustomerHistory;
+use Confirmi\Domain\Network\RefusalNetwork;
+use Confirmi\Domain\Order\CatalogProduct;
+use Confirmi\Domain\Order\OrderParser;
+use Confirmi\Domain\Risk\RiskScorer;
 
 /**
  * The main flow: a customer's message comes in, and the seller gets back

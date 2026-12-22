@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Order;
+namespace Confirmi\Domain\Order;
 
-use Akked\Domain\Confirmation\ReplyIntent;
-use Akked\Domain\Network\DeliveryOutcome;
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Confirmation\ReplyIntent;
+use Confirmi\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 /**
  * One order a shop received, with the analysis made when it came in and its status since.

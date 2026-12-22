@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Akked\Infrastructure\Persistence;
+namespace Confirmi\Infrastructure\Persistence;
 
-use Akked\Domain\Order\OrderRecord;
-use Akked\Domain\Order\OrderRepository;
-use Akked\Domain\Order\OrderStatus;
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Order\OrderRecord;
+use Confirmi\Domain\Order\OrderRepository;
+use Confirmi\Domain\Order\OrderStatus;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 /**
  * A shop's own orders. Unlike the shared network, the phone number is kept here

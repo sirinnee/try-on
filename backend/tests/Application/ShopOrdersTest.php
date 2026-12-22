@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Akked\Tests\Application;
+namespace Confirmi\Tests\Application;
 
-use Akked\Application\AnalyzeOrderMessage;
-use Akked\Application\OrderNotFound;
-use Akked\Application\ShopOrders;
-use Akked\Domain\Confirmation\ConfirmationMessageBuilder;
-use Akked\Domain\Confirmation\MessageLanguage;
-use Akked\Domain\Confirmation\ReplyClassifier;
-use Akked\Domain\Network\DeliveryOutcome;
-use Akked\Domain\Network\PhoneHasher;
-use Akked\Domain\Order\CatalogProduct;
-use Akked\Domain\Order\OrderStatus;
-use Akked\Domain\Order\RuleBasedOrderParser;
-use Akked\Domain\Phone\TunisianPhoneNumber;
-use Akked\Domain\Risk\RiskScorer;
-use Akked\Infrastructure\Persistence\Database;
-use Akked\Infrastructure\Persistence\PdoOrderRepository;
-use Akked\Infrastructure\Persistence\PdoRefusalNetwork;
+use Confirmi\Application\AnalyzeOrderMessage;
+use Confirmi\Application\OrderNotFound;
+use Confirmi\Application\ShopOrders;
+use Confirmi\Domain\Confirmation\ConfirmationMessageBuilder;
+use Confirmi\Domain\Confirmation\MessageLanguage;
+use Confirmi\Domain\Confirmation\ReplyClassifier;
+use Confirmi\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Network\PhoneHasher;
+use Confirmi\Domain\Order\CatalogProduct;
+use Confirmi\Domain\Order\OrderStatus;
+use Confirmi\Domain\Order\RuleBasedOrderParser;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Risk\RiskScorer;
+use Confirmi\Infrastructure\Persistence\Database;
+use Confirmi\Infrastructure\Persistence\PdoOrderRepository;
+use Confirmi\Infrastructure\Persistence\PdoRefusalNetwork;
 use PHPUnit\Framework\TestCase;
 
 final class ShopOrdersTest extends TestCase
@@ -86,7 +86,7 @@ final class ShopOrdersTest extends TestCase
         $this->orders->reply('other-shop', $order->id, 'ey');
     }
 
-    private function receive(string $shopId): \Akked\Domain\Order\OrderRecord
+    private function receive(string $shopId): \Confirmi\Domain\Order\OrderRecord
     {
         return $this->orders->receive(
             $shopId,

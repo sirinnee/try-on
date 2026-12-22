@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Order;
+namespace Confirmi\Domain\Order;
 
-use Akked\Domain\Confirmation\ReplyIntent;
-use Akked\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Confirmation\ReplyIntent;
+use Confirmi\Domain\Network\DeliveryOutcome;
 
 /**
  * Where an order stands, from the customer's first message to the door.

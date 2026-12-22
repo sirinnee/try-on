@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Risk;
+namespace Confirmi\Domain\Risk;
 
 /**
  * One explainable piece of the score: the seller always sees why an order is risky.

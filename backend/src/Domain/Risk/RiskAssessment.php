@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Risk;
+namespace Confirmi\Domain\Risk;
 
 final readonly class RiskAssessment
 {

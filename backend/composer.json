@@ -1,5 +1,5 @@
 {
-    "name": "sirinnee/akked",
+    "name": "sirinnee/confirmi",
     "description": "AI order confirmation for cash-on-delivery shops in Tunisia (Darija, Arabizi, French).",
     "type": "project",
     "license": "proprietary",
@@ -20,12 +20,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Akked\\": "src/"
+            "Confirmi\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Akked\\Tests\\": "tests/"
+            "Confirmi\\Tests\\": "tests/"
         }
     },
     "config": {

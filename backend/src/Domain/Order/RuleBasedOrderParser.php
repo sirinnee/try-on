@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Order;
+namespace Confirmi\Domain\Order;
 
-use Akked\Domain\Geo\Governorate;
-use Akked\Domain\Phone\TunisianPhoneNumber;
-use Akked\Domain\Text\TextNormalizer;
+use Confirmi\Domain\Geo\Governorate;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Text\TextNormalizer;
 
 /**
  * Reads an order without any AI model: phone numbers, governorates, quantities,

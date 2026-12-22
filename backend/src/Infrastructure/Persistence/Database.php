@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Infrastructure\Persistence;
+namespace Confirmi\Infrastructure\Persistence;
 
 /**
  * Opens the database (SQLite by default, PostgreSQL in production) and creates

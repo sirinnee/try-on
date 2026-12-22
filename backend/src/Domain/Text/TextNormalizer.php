@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Text;
+namespace Confirmi\Domain\Text;
 
 /**
  * Normalizes the way Tunisian customers write: Darija in Latin letters

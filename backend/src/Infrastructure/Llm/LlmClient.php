@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Infrastructure\Llm;
+namespace Confirmi\Infrastructure\Llm;
 
 interface LlmClient
 {

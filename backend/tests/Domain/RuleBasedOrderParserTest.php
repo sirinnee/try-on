@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Akked\Tests\Domain;
+namespace Confirmi\Tests\Domain;
 
-use Akked\Domain\Geo\Governorate;
-use Akked\Domain\Order\CatalogProduct;
-use Akked\Domain\Order\RuleBasedOrderParser;
+use Confirmi\Domain\Geo\Governorate;
+use Confirmi\Domain\Order\CatalogProduct;
+use Confirmi\Domain\Order\RuleBasedOrderParser;
 use PHPUnit\Framework\TestCase;
 
 final class RuleBasedOrderParserTest extends TestCase

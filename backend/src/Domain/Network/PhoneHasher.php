@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Network;
+namespace Confirmi\Domain\Network;
 
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 /**
  * Turns a phone number into a keyed hash (HMAC-SHA256), so shops can share

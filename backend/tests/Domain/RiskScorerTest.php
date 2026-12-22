@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Akked\Tests\Domain;
+namespace Confirmi\Tests\Domain;
 
-use Akked\Domain\Geo\Governorate;
-use Akked\Domain\Network\CustomerHistory;
-use Akked\Domain\Order\OrderItem;
-use Akked\Domain\Order\ParsedOrder;
-use Akked\Domain\Phone\TunisianPhoneNumber;
-use Akked\Domain\Risk\RiskScorer;
+use Confirmi\Domain\Geo\Governorate;
+use Confirmi\Domain\Network\CustomerHistory;
+use Confirmi\Domain\Order\OrderItem;
+use Confirmi\Domain\Order\ParsedOrder;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Risk\RiskScorer;
 use PHPUnit\Framework\TestCase;
 
 final class RiskScorerTest extends TestCase

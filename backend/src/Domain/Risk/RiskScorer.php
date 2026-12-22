@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Risk;
+namespace Confirmi\Domain\Risk;
 
-use Akked\Domain\Network\CustomerHistory;
-use Akked\Domain\Order\ParsedOrder;
+use Confirmi\Domain\Network\CustomerHistory;
+use Confirmi\Domain\Order\ParsedOrder;
 
 /**
  * Scores how likely a cash-on-delivery order is to be refused at the door,

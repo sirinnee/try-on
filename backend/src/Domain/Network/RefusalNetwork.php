@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Network;
+namespace Confirmi\Domain\Network;
 
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 /**
  * The shared record of parcels delivered and refused, across all shops.

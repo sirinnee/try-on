@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Akked\Tests\Domain;
+namespace Confirmi\Tests\Domain;
 
-use Akked\Domain\Confirmation\ReplyIntent;
-use Akked\Domain\Network\DeliveryOutcome;
-use Akked\Domain\Order\OrderStatus;
+use Confirmi\Domain\Confirmation\ReplyIntent;
+use Confirmi\Domain\Network\DeliveryOutcome;
+use Confirmi\Domain\Order\OrderStatus;
 use PHPUnit\Framework\TestCase;
 
 final class OrderStatusTest extends TestCase

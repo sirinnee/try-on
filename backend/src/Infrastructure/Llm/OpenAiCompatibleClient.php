@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Akked\Infrastructure\Llm;
+namespace Confirmi\Infrastructure\Llm;
 
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;

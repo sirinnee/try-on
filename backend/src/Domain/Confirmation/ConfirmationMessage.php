@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Akked\Domain\Confirmation;
+namespace Confirmi\Domain\Confirmation;
 
-use Akked\Domain\Phone\TunisianPhoneNumber;
+use Confirmi\Domain\Phone\TunisianPhoneNumber;
 
 final readonly class ConfirmationMessage
 {
