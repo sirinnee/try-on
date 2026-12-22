@@ -12,6 +12,7 @@ use Akked\Domain\Phone\TunisianPhoneNumber;
 
 /**
  * Stores delivery outcomes in PostgreSQL (production) or SQLite (local, zero setup).
+ * The tables are created by Database::migrate().
  * Only keyed hashes of phone numbers are written, never the numbers themselves.
  */
 final class PdoRefusalNetwork implements RefusalNetwork
@@ -20,35 +21,6 @@ final class PdoRefusalNetwork implements RefusalNetwork
         private readonly \PDO $pdo,
         private readonly PhoneHasher $hasher,
     ) {
-        $this->pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-    }
-
-    public static function fromDsn(string $dsn, PhoneHasher $hasher, ?string $user = null, ?string $password = null): self
-    {
-        if (str_starts_with($dsn, 'sqlite:')) {
-            $file = substr($dsn, strlen('sqlite:'));
-            if (':memory:' !== $file && !is_dir(dirname($file))) {
-                mkdir(dirname($file), 0775, true);
-            }
-        }
-
-        $network = new self(new \PDO($dsn, $user, $password), $hasher);
-        $network->migrate();
-
-        return $network;
-    }
-
-    public function migrate(): void
-    {
-        $this->pdo->exec(
-            'CREATE TABLE IF NOT EXISTS delivery_outcomes (
-                phone_hash CHAR(64) NOT NULL,
-                shop_id VARCHAR(64) NOT NULL,
-                outcome VARCHAR(16) NOT NULL,
-                recorded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )'
-        );
-        $this->pdo->exec('CREATE INDEX IF NOT EXISTS idx_delivery_outcomes_phone ON delivery_outcomes (phone_hash)');
     }
 
     public function historyOf(TunisianPhoneNumber $phone): CustomerHistory

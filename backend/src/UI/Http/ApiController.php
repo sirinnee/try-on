@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Akked\UI\Http;
 
 use Akked\Application\AnalyzeOrderMessage;
+use Akked\Application\OrderNotFound;
 use Akked\Application\RecordDeliveryOutcome;
+use Akked\Application\ShopOrders;
+use Akked\Domain\Network\DeliveryOutcome;
+use Akked\Domain\Order\OrderRecord;
 use Akked\Domain\Confirmation\MessageLanguage;
 use Akked\Domain\Confirmation\ReplyClassifier;
 use Akked\Domain\Order\CatalogProduct;
@@ -75,6 +79,74 @@ final class ApiController
         }
 
         return new JsonResponse(['recorded' => true], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Saves an incoming order. Same body as /orders/analyze.
+     * There is no sign-in yet: run it on your own computer until shop accounts exist.
+     */
+    #[Route('/shops/{shopId}/orders', requirements: ['shopId' => '[a-z0-9-]{1,64}'], methods: ['POST'])]
+    public function receiveOrder(string $shopId, Request $request, ShopOrders $orders): JsonResponse
+    {
+        $body = $this->body($request);
+        $message = $body['message'] ?? null;
+        if (!is_string($message) || '' === trim($message) || mb_strlen($message) > 4000) {
+            return $this->error('message is required (at most 4000 characters).');
+        }
+        $shop = is_array($body['shop'] ?? null) ? $body['shop'] : [];
+        $language = MessageLanguage::tryFrom(is_string($body['language'] ?? null) ? $body['language'] : '') ?? MessageLanguage::DarijaLatin;
+
+        $order = $orders->receive(
+            $shopId,
+            $message,
+            is_string($shop['name'] ?? null) && '' !== $shop['name'] ? $shop['name'] : 'notre boutique',
+            is_numeric($shop['deliveryFee'] ?? null) ? (float) $shop['deliveryFee'] : 0.0,
+            $this->catalog($body['catalog'] ?? []),
+            $language,
+        );
+
+        return new JsonResponse($order->toArray(), Response::HTTP_CREATED);
+    }
+
+    #[Route('/shops/{shopId}/orders', requirements: ['shopId' => '[a-z0-9-]{1,64}'], methods: ['GET'])]
+    public function listOrders(string $shopId, ShopOrders $orders): JsonResponse
+    {
+        return new JsonResponse(array_map(static fn (OrderRecord $o): array => $o->toArray(), $orders->list($shopId)));
+    }
+
+    /** Body: {"reply": "ey behi"} */
+    #[Route('/shops/{shopId}/orders/{orderId}/reply', requirements: ['shopId' => '[a-z0-9-]{1,64}', 'orderId' => '[a-f0-9]{16}'], methods: ['POST'])]
+    public function replyToOrder(string $shopId, string $orderId, Request $request, ShopOrders $orders): JsonResponse
+    {
+        $reply = $this->body($request)['reply'] ?? null;
+        if (!is_string($reply) || '' === trim($reply) || mb_strlen($reply) > 2000) {
+            return $this->error('reply is required (at most 2000 characters).');
+        }
+
+        try {
+            return new JsonResponse($orders->reply($shopId, $orderId, $reply)->toArray());
+        } catch (OrderNotFound $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_NOT_FOUND);
+        }
+    }
+
+    /** Body: {"outcome": "delivered" | "refused"} */
+    #[Route('/shops/{shopId}/orders/{orderId}/delivery', requirements: ['shopId' => '[a-z0-9-]{1,64}', 'orderId' => '[a-f0-9]{16}'], methods: ['POST'])]
+    public function orderDelivery(string $shopId, string $orderId, Request $request, ShopOrders $orders): JsonResponse
+    {
+        $value = $this->body($request)['outcome'] ?? null;
+        $outcome = DeliveryOutcome::tryFrom(is_string($value) ? $value : '');
+        if (null === $outcome) {
+            return $this->error('outcome must be "delivered" or "refused".');
+        }
+
+        try {
+            return new JsonResponse($orders->delivery($shopId, $orderId, $outcome)->toArray());
+        } catch (OrderNotFound $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_NOT_FOUND);
+        } catch (\DomainException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_CONFLICT);
+        }
     }
 
     /** @return array<string, mixed> */

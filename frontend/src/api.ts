@@ -30,8 +30,19 @@ export interface Analysis {
 
 export type ReplyIntent = 'confirmed' | 'cancelled' | 'change_requested' | 'unclear'
 
-async function post<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, {
+export type OrderStatus = 'pending' | 'confirmed' | 'change_requested' | 'cancelled' | 'delivered' | 'refused'
+
+export interface SavedOrder extends Analysis {
+  id: string
+  status: OrderStatus
+  lastReply: string | null
+  createdAt: string
+  updatedAt: string
+  message: string
+}
+
+async function request<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, body === undefined ? {} : {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -44,11 +55,18 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const api = {
+  receiveOrder: (shopId: string, message: string, shop: Shop, catalog: CatalogProduct[], language: Language) =>
+    request<SavedOrder>(`/api/shops/${shopId}/orders`, { message, shop, catalog, language }),
+  listOrders: (shopId: string) => request<SavedOrder[]>(`/api/shops/${shopId}/orders`),
+  replyToOrder: (shopId: string, orderId: string, reply: string) =>
+    request<SavedOrder>(`/api/shops/${shopId}/orders/${orderId}/reply`, { reply }),
+  markDelivery: (shopId: string, orderId: string, outcome: 'delivered' | 'refused') =>
+    request<SavedOrder>(`/api/shops/${shopId}/orders/${orderId}/delivery`, { outcome }),
   analyze: (message: string, shop: Shop, catalog: CatalogProduct[], language: Language) =>
-    post<Analysis>('/api/orders/analyze', { message, shop, catalog, language }),
-  classifyReply: (reply: string) => post<{ intent: ReplyIntent }>('/api/replies/classify', { reply }),
+    request<Analysis>('/api/orders/analyze', { message, shop, catalog, language }),
+  classifyReply: (reply: string) => request<{ intent: ReplyIntent }>('/api/replies/classify', { reply }),
   recordOutcome: (phone: string, outcome: 'delivered' | 'refused', shopId: string) =>
-    post<{ recorded: boolean }>('/api/outcomes', { phone, outcome, shopId }),
+    request<{ recorded: boolean }>('/api/outcomes', { phone, outcome, shopId }),
 }
 
 /** Opens WhatsApp with the (possibly edited) message, from the seller's own phone. */

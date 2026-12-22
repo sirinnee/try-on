@@ -16,6 +16,7 @@ use Akked\Domain\Risk\RiskScorer;
 use Akked\Infrastructure\Llm\LlmClient;
 use Akked\Infrastructure\Llm\LlmOrderParser;
 use Akked\Infrastructure\Llm\LlmUnavailable;
+use Akked\Infrastructure\Persistence\Database;
 use Akked\Infrastructure\Persistence\PdoRefusalNetwork;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +26,7 @@ final class AnalyzeOrderMessageTest extends TestCase
 
     public function testTheFullFlowWithRulesOnly(): void
     {
-        $network = PdoRefusalNetwork::fromDsn('sqlite::memory:', new PhoneHasher('test-secret-at-least-16'));
+        $network = new PdoRefusalNetwork(Database::connect('sqlite::memory:'), new PhoneHasher('test-secret-at-least-16'));
         $phone = TunisianPhoneNumber::tryFrom('98765432');
         self::assertNotNull($phone);
         $network->record($phone, DeliveryOutcome::Refused, 'other-shop');
@@ -91,7 +92,7 @@ final class AnalyzeOrderMessageTest extends TestCase
     {
         return new AnalyzeOrderMessage(
             $parser,
-            $network ?? PdoRefusalNetwork::fromDsn('sqlite::memory:', new PhoneHasher('test-secret-at-least-16')),
+            $network ?? new PdoRefusalNetwork(Database::connect('sqlite::memory:'), new PhoneHasher('test-secret-at-least-16')),
             new RiskScorer(),
             new ConfirmationMessageBuilder(),
         );

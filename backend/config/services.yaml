@@ -21,6 +21,9 @@ services:
             - '../src/Domain/Order/OrderItem.php'
             - '../src/Domain/Order/ParsedOrder.php'
             - '../src/Domain/Order/CatalogProduct.php'
+            - '../src/Domain/Order/OrderRecord.php'
+            - '../src/Infrastructure/Persistence/Database.php'
+            - '../src/Application/OrderNotFound.php'
             - '../src/Domain/Network/CustomerHistory.php'
             - '../src/Domain/Confirmation/ConfirmationMessage.php'
             - '../src/Domain/Phone/'
@@ -51,12 +54,13 @@ services:
         arguments:
             $fallback: '@Akked\Domain\Order\RuleBasedOrderParser'
 
-    Akked\Infrastructure\Persistence\PdoRefusalNetwork:
-        factory: ['Akked\Infrastructure\Persistence\PdoRefusalNetwork', 'fromDsn']
+    PDO:
+        class: PDO
+        factory: ['Akked\Infrastructure\Persistence\Database', 'connect']
         arguments:
             - '%env(DATABASE_DSN)%'
-            - '@Akked\Domain\Network\PhoneHasher'
             - '%env(DATABASE_USER)%'
             - '%env(DATABASE_PASSWORD)%'
 
     Akked\Domain\Network\RefusalNetwork: '@Akked\Infrastructure\Persistence\PdoRefusalNetwork'
+    Akked\Domain\Order\OrderRepository: '@Akked\Infrastructure\Persistence\PdoOrderRepository'
