@@ -140,7 +140,7 @@ final readonly class LlmOrderParser implements OrderParser
             $product = $this->findProduct($row['name'], $catalog);
             $quantity = is_int($row['quantity'] ?? null) ? $row['quantity'] : 1;
             $items[] = new OrderItem(
-                name: $product?->name ?? $row['name'],
+                name: $product->name ?? $row['name'],
                 quantity: max(1, min(50, $quantity)),
                 size: $this->string($row['size'] ?? null),
                 color: $this->string($row['color'] ?? null),
