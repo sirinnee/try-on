@@ -1,78 +1,110 @@
-# Live glasses try-on: starter
+# Akked: AI order confirmation for cash-on-delivery shops
 
-One page that opens the phone's front camera, finds the face and its turn with MediaPipe Face Landmarker, and puts real 3D glasses on it in real time, like a mirror: real size, arms going back to the ears, tinted see-through lenses, light matched to the room. It has no server, no database and no cost.
+> *Akked* (أكّد) means "confirm" in Tunisian Darija. Working name.
 
-## 3D model credit
+In Tunisia, most online orders are paid in cash at the door, and about 30% of them are refused at delivery ([Tunisie Numérique, citing Tayara.tn](https://www.tunisienumerique.com/retours-ecommerce-menace-rentabilite/)). Every refused parcel costs the shop the delivery fee and ties up stock. In Morocco, shops already pay for phone teams that confirm each order before it ships ([YouCan Confirm](https://youcan.shop/en/help/blog/confirm)).
 
-`models/aviator.glb` is "Sunglasses Khronos" by Eric Chadwick, Darmstadt Graphics Group GmbH (2024), from the Khronos glTF Sample Assets, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the colours and lenses are set in `index.html`, and the logo texture on the arm ends is not used. The credit is shown on the page.
+Akked does that confirmation with AI, in the language customers actually write: Darija in Latin letters ("Arabizi", like `nheb zouz robe taille M`), Darija in Arabic script, and French.
 
-## Adding frames
+## What it does
 
-Each frame in `FRAMES` points to a 3D model (`.glb`, real size in metres, front facing +z, arms going back along -z) and sets the frame and lens colours. For a shop's own frames you need a 3D model of each one: from the brand, made from photos by a 3D service, or modelled.
+1. **Reads the order.** The seller pastes the customer's Instagram, Facebook or WhatsApp message. Akked returns a clean order: name, phone, governorate, address, products from the shop's catalog, quantity, size, colour, total. It says which details are missing.
+2. **Scores the refusal risk.** 0 to 100, with every point explained ("2 parcels refused by this number in the network", "no address").
+3. **Writes the confirmation message** in Darija (Latin or Arabic script) or French, and opens it in the seller's WhatsApp in one click.
+4. **Understands the answer.** "ey behi", "na3am", "ايه" → confirmed; "le", "ma nhebch", "لا" → cancelled; "nbadel el taille" → change requested.
+5. **Learns from deliveries.** After delivery, the seller marks the parcel delivered or refused. That feeds a **shared refusal network**: each new shop makes the score better for every other shop.
 
-## Files
+## Architecture
 
+```mermaid
+flowchart LR
+    Seller[Seller screen<br/>React + TypeScript] -->|JSON API| API[Symfony API]
+    API --> UC[Use cases<br/>AnalyzeOrderMessage<br/>RecordDeliveryOutcome]
+    UC --> Parser{OrderParser}
+    Parser --> Rules[Rule-based reader<br/>phones, 24 governorates,<br/>Arabizi, quantities, sizes]
+    Parser --> LLM[LLM reader<br/>Gemini or any<br/>OpenAI-compatible model]
+    LLM -->|every value is checked| Rules
+    UC --> Risk[Explainable risk scorer]
+    UC --> Msg[Confirmation message<br/>+ WhatsApp link]
+    Risk --> Net[(Shared refusal network<br/>PostgreSQL / SQLite<br/>phone numbers stored as HMAC hashes)]
 ```
-index.html               the whole app (HTML + CSS + JavaScript)
-frames/classic-black.png sample frames (drawn, not real products)
-frames/round-tortoise.png
-frames/aviator-gold.png
+
+The code follows a hexagonal layout (`backend/src`):
+
+| Layer | What lives there |
+| --- | --- |
+| `Domain` | Pure PHP, no framework: Tunisian phone numbers, the 24 governorates and their spellings, the text normalizer for Arabizi and Arabic, the rule-based order reader, the risk scorer, the confirmation messages, the reply classifier. |
+| `Application` | The two use cases. |
+| `Infrastructure` | The language-model clients (Gemini, OpenAI-compatible such as a local Ollama model) and the PDO refusal network. |
+| `UI/Http` | The Symfony controller. |
+
+### Design choices worth knowing
+
+- **Hybrid AI, never blind trust.** The language model reads free Darija, then every value it returns is checked by the domain: a phone number is kept only if its digits really appear in the message (the model cannot invent one), the governorate must be one of the 24, and prices always come from the shop's catalog. Whatever the model misses is filled in by the rules. If the model is down or out of quota, the rules answer alone.
+- **Zero cost by default.** With `LLM_PROVIDER=none`, everything runs on rules and SQLite: no API key, no server, no bill. Turn the model on with a free Gemini key or a model on your own computer.
+- **Privacy by design.** The network never stores a phone number, only an HMAC-SHA256 hash keyed with a secret (`PHONE_HASH_SECRET`). Shops share outcomes without sharing customers.
+- **Explainable scores.** The weights are a transparent starting point. Once enough outcomes are in the network, they can be learned from the data.
+
+## Run it on your computer
+
+You need PHP 8.3 or newer with Composer, and Node 22.
+
+```bash
+# 1. The API (terminal 1)
+cd backend
+composer install
+php -S 127.0.0.1:8000 -t public
+# Check it: open http://127.0.0.1:8000/api/health, it should say {"status":"ok"}
+
+# 2. The seller screen (terminal 2)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173 and press "Exemple", then "Analyser"
 ```
 
-## 1. Test it on your computer
+Or with Docker, which also starts PostgreSQL:
 
-The camera only works on `https://` or on `localhost`.
+```bash
+docker compose up
+```
 
-1. Put `index.html` and the `frames` folder in one folder.
-2. Open a terminal in that folder and run one of these:
-   ```
-   python3 -m http.server 8000
-   ```
-   or
-   ```
-   npx serve .
-   ```
-3. Open `http://localhost:8000` in Chrome and allow the camera.
+Tests:
 
-## 2. Put it online for free (GitHub Pages)
+```bash
+cd backend
+vendor/bin/phpunit
+```
 
-1. On github.com, click **New repository**. Name it, for example, `try-on`. Choose **Public**, then **Create repository**.
-2. Click **uploading an existing file**, then drag in `index.html` and the `frames` folder. Click **Commit changes**.
-3. Open **Settings** > **Pages**.
-4. Under **Branch**, pick `main` and `/ (root)`, then click **Save**.
-5. Wait a minute and refresh. The page shows your link, for example `https://YOUR-NAME.github.io/try-on/`.
-6. Open that link on your phone and allow the camera.
+### Turn on the language model (optional, free)
 
-## 3. Change it for a shop
+Create `backend/.env.local` (it is not committed):
 
-Everything is at the top of the script in `index.html`, in the **SETTINGS** block:
+```bash
+LLM_PROVIDER=gemini
+LLM_API_KEY=your-key-from-google-ai-studio
+PHONE_HASH_SECRET=a-long-random-secret
+```
 
-- `SHOP.name`: the shop name shown at the top.
-- `SHOP.whatsapp`: the shop's number with the country code and no `+`, for example `216XXXXXXXX`.
-- `FRAMES`: one line per frame, with its name, price and picture file.
+Or a model running on your own computer with [Ollama](https://ollama.com): `LLM_PROVIDER=openai`, `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=llama3.1`.
 
-## 4. Make frame pictures
+## API
 
-- Take the photo straight from the front, at eye level.
-- Remove the background so the PNG is transparent.
-- Put the picture on a **1000 x 400 px** canvas, with the two lens centres at about **275 px and 725 px across** and **200 px down**. Each frame then fits without tuning.
-- If one looks too big or too small, change its `width` (try 1.45 to 1.70). If it sits too high or too low, change `up` (for example 0.05 or -0.05).
+| Method | Path | Body |
+| --- | --- | --- |
+| `POST` | `/api/orders/analyze` | `{"message": "...", "shop": {"name": "Amira Style", "deliveryFee": 7}, "catalog": [{"name": "Robe longue", "price": 79, "aliases": ["robe"]}], "language": "darija_latin"}` |
+| `POST` | `/api/replies/classify` | `{"reply": "ey behi"}` |
+| `POST` | `/api/outcomes` | `{"phone": "98123456", "outcome": "refused", "shopId": "amira-style"}` |
+| `GET` | `/api/health` | |
 
-## 5. Put it on Instagram
+## Next steps
 
-- Add the GitHub Pages link to the shop's bio.
-- In a Story, add the **Link** sticker with the same link, and say "Try our frames live".
+- Send and receive confirmations automatically through the WhatsApp Business Cloud API, instead of one click per order.
+- Connect Tunisian delivery companies, so outcomes are recorded without the seller clicking.
+- Shop accounts, an orders list, and a page per shop.
+- Learn the risk weights from the network's real outcomes.
+- Voice confirmation calls in Darija for customers who do not answer messages.
 
-## How it works
+## The glasses try-on demo
 
-- MediaPipe gives 478 points on the face for every video frame.
-- Points **33** and **263** are the outer corners of the eyes. Their middle is where the glasses go, the distance between them sets the size, and the line between them sets the tilt.
-- The values are smoothed a little so the glasses don't shake (`SMOOTH` in the code).
-- The picture is mirrored, like a real mirror.
-- **Photo** shares the picture or downloads it, and **Commander sur WhatsApp** opens WhatsApp with a message naming the frame.
-
-## Next steps when you want them
-
-- A shop page that reads its frames from a JSON file, so one code base serves many shops (`?shop=optique-soleil`).
-- Background removal in the browser when a shop uploads a photo.
-- Simple stats: try-ons and WhatsApp clicks per frame.
+This repository used to hold a virtual glasses try-on demo. It is kept, unchanged, in the [`glasses-demo`](../../tree/glasses-demo) branch.

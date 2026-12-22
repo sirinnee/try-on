@@ -1,0 +1,53 @@
+# Runs the whole app with PostgreSQL: docker compose up
+# API: http://localhost:8000/api/health   Seller screen: http://localhost:5173
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: akked
+      POSTGRES_USER: akked
+      POSTGRES_PASSWORD: akked
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  deps:
+    image: composer:2
+    working_dir: /app
+    command: composer install --no-interaction --ignore-platform-reqs
+    volumes:
+      - ./backend:/app
+
+  api:
+    image: php:8.4-cli
+    working_dir: /app
+    command: sh -c "apt-get update -qq && apt-get install -y -qq libpq-dev > /dev/null && docker-php-ext-install pdo_pgsql > /dev/null && php -S 0.0.0.0:8000 -t public"
+    environment:
+      APP_ENV: dev
+      DATABASE_DSN: "pgsql:host=db;port=5432;dbname=akked"
+      DATABASE_USER: akked
+      DATABASE_PASSWORD: akked
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_started
+      deps:
+        condition: service_completed_successfully
+
+  web:
+    image: node:22
+    working_dir: /app
+    command: sh -c "npm ci && npx vite --host 0.0.0.0"
+    environment:
+      VITE_API_TARGET: http://api:8000
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  db-data:
